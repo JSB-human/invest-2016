@@ -1,0 +1,31 @@
+/*
+ * 애드센스 광고. 공략 페이지의 글 사이에만 넣고, 게임 화면에는 넣지 않는다.
+ * 끄려면 SLOT을 '' 로 비운다. invest.jsbean.art 에서 열었을 때만 광고를 불러온다.
+ */
+(() => {
+  const CLIENT = 'ca-pub-2428762540238019';
+  const SLOT = '2842811714';
+  const places = [...document.querySelectorAll('[data-ad]')];
+  if (!SLOT || location.hostname !== 'invest.jsbean.art' || !places.length) return;
+  const fold = () => { for (const el of places) if (!el.querySelector('ins[data-ad-status="filled"]')) el.hidden = true; };
+  for (const el of places) {
+    const label = document.createElement('small');
+    label.textContent = '광고';
+    const ins = document.createElement('ins');
+    ins.className = 'adsbygoogle';
+    ins.style.display = 'block';
+    ins.dataset.adClient = CLIENT;
+    ins.dataset.adSlot = SLOT;
+    ins.dataset.adFormat = 'auto';
+    ins.dataset.fullWidthResponsive = 'true';
+    el.replaceChildren(label, ins);
+    el.hidden = false;
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  }
+  const s = document.createElement('script');
+  s.async = true;
+  s.crossOrigin = 'anonymous';
+  s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + CLIENT;
+  s.onerror = fold;
+  document.head.append(s);
+})();

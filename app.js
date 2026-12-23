@@ -1359,7 +1359,7 @@
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
     }
     ctx.fillStyle = '#64748b'; ctx.font = '600 15px "IBM Plex Mono", monospace';
-    ctx.fillText('invest-2016.vercel.app · 2016 → 2026 AAA STUDIO EDITION', 54, 504);
+    ctx.fillText('invest.jsbean.art · 2016 → 2026 AAA STUDIO EDITION', 54, 504);
 
     const link = document.createElement('a');
     link.download = 'invest-2016-aaa-report.png';
