@@ -83,7 +83,7 @@ u{text-decoration:none}.nm u{font-size:12px;font-weight:700;padding:1px 6px;bord
 .out{opacity:0;transform:translateY(-12px);transition:.25s}@keyframes drop{from{opacity:0;transform:translateY(-24px)}}
 .band{position:fixed;z-index:45;left:-6vw;right:-6vw;top:34%;padding:18px 10vw;background:#eef1f8;color:#11141f;transform:rotate(-2.2deg);display:grid;gap:4px;box-shadow:0 18px 60px rgba(0,0,0,.55);animation:band 2.9s both;pointer-events:none}.band b{font-size:14px;font-weight:700}.band strong{font-size:clamp(20px,5.8vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.22;text-wrap:balance}.band.bad{background:#1d4fc0;color:#fff}.band.good{background:#d42a3e;color:#fff}
 @keyframes band{0%{transform:translateX(-105%) rotate(-2.2deg)}9%,86%{transform:rotate(-2.2deg)}100%{transform:translateX(105%) rotate(-2.2deg)}}
-.edge{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 14px rgba(255,120,30,.75);transition:opacity .3s}.edge.hot{opacity:.55}.edge.hot2{animation:pulse .55s infinite alternate}@keyframes pulse{from{opacity:.4}to{opacity:1}}
+.edge{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;box-shadow:inset 0 0 46px 6px rgba(255,120,30,.8);transition:opacity .3s}.edge.hot{opacity:.55}.edge.hot2{animation:pulse .55s infinite alternate}@keyframes pulse{from{opacity:.4}to{opacity:1}}
 
 /* 창 */
 .veil{position:fixed;inset:0;z-index:50;background:rgba(5,7,13,.72);display:flex;align-items:flex-end;justify-content:center}
