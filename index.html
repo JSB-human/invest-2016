@@ -16,8 +16,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=aaa9">
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="./styles.css?v=ab6">
 </head>
 <body>
   <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
@@ -47,9 +48,8 @@
 
   <!-- TROPHY ACHIEVEMENT BANNER -->
   <div class="ach-banner" id="ach-banner" hidden>
-    <span class="ach-ico">🏆</span>
     <div>
-      <small class="mono">ACHIEVEMENT UNLOCKED</small>
+      <small class="mono">업적 달성</small>
       <strong id="ach-title">고시원 탈출!</strong>
     </div>
   </div>
@@ -63,16 +63,16 @@
           <span id="hud-date">2016.01</span>
           <div class="year-prog"><span id="year-prog-fill" style="width:0%"></span></div>
         </div>
-        <span class="house-chip" id="hud-house">🏚️ 신림동 고시원</span>
-        <span class="perk-chip" id="hud-perk" hidden>🧠 애널리스트</span>
-        <span class="fg-chip mono" id="fg-chip" title="시장 분위기 (공포일 때 저점 매수!)">😐 중립 50</span>
+        <span class="house-chip" id="hud-house">신림동 고시원</span>
+        <span class="perk-chip" id="hud-perk" hidden>애널리스트</span>
+        <span class="fg-chip mono" id="fg-chip" title="시장 분위기 (공포일 때 저점 매수!)">중립 50</span>
       </div>
 
       <div class="net-hero">
         <div class="net-kicker-row mono">
           <span class="net-kicker">내 총 순자산</span>
-          <span class="rank-pill" id="rank-pill">🐜 주린이</span>
-          <span class="rival-pill" id="rival-pill" title="같은 1,000만 원으로 시작한 AI 펀드와 수익 비교">🤖 vs AI +0%</span>
+          <span class="rank-pill" id="rank-pill">주린이</span>
+          <span class="rival-pill" id="rival-pill" title="같은 1,000만 원으로 시작한 AI 펀드와 수익 비교">AI 대비 +0%</span>
         </div>
         <div class="net-row">
           <strong class="net-val mono" id="net-worth">1,000만 원</strong>
@@ -83,30 +83,30 @@
           <span class="alloc-inv" id="alloc-inv" style="width:0%"></span>
         </div>
         <div class="net-sub mono">
-          <span>💵 현금 <strong id="cash-val">1,000만</strong></span>
-          <span>🏦 대출 <strong id="debt-val" style="color:#60a5fa">0원</strong></span>
-          <span class="combo-pill" id="combo-pill" hidden>🔥 3 COMBO!</span>
+          <span>현금 <strong id="cash-val">1,000만</strong></span>
+          <span>대출 <strong id="debt-val" style="color:#60a5fa">0원</strong></span>
+          <span class="combo-pill" id="combo-pill" hidden>3 COMBO!</span>
         </div>
       </div>
 
       <div class="hud-cluster hud-right">
         <div class="bars-stack">
           <div class="meter-row" title="멘탈 HP (0이면 강제 은퇴)">
-            <span class="m-lbl">❤️ 멘탈</span>
+            <span class="m-lbl">멘탈</span>
             <div class="m-track"><span class="m-fill hp-fill" id="hp-fill" style="width:100%"></span></div>
             <span class="mono m-num" id="hp-num">100</span>
           </div>
           <div class="meter-row" title="피버 100% 달성 시 황금 불장 발동">
-            <span class="m-lbl">🔥 피버</span>
+            <span class="m-lbl">피버</span>
             <div class="m-track"><span class="m-fill fever-fill" id="fever-fill" style="width:0%"></span></div>
             <span class="mono m-num" id="fever-num">0%</span>
           </div>
         </div>
         <div class="ctrl-btns">
-          <button class="gbtn gbtn--sm" id="btn-pause" type="button" title="일시정지 / 재개 (Space)">▶</button>
+          <button class="gbtn gbtn--sm" id="btn-pause" type="button" title="일시정지 / 재개 (Space)" aria-label="멈춤 또는 재생"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
           <button class="gbtn gbtn--sm" id="btn-spd" type="button" title="속도 조절">1×</button>
-          <button class="gbtn gbtn--sm" id="btn-bgm" type="button" title="배경음악 ON/OFF">🎵</button>
-          <button class="gbtn gbtn--sm" id="btn-sound" type="button" title="효과음 ON/OFF">🔊</button>
+          <button class="gbtn gbtn--sm" id="btn-bgm" type="button" title="배경음악 ON/OFF" aria-label="배경음악"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+          <button class="gbtn gbtn--sm" id="btn-sound" type="button" title="효과음 ON/OFF" aria-label="효과음"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
         </div>
       </div>
     </header>
@@ -125,7 +125,7 @@
         <!-- CRISIS BOSS WAVE BAR (ONLY DURING MAJOR CRASHES) -->
         <div class="boss-bar" id="boss-bar" hidden>
           <div class="boss-head mono">
-            <span class="boss-tag">⚠️ 폭락장 보스</span>
+            <span class="boss-tag">폭락장 보스</span>
             <strong id="boss-name">2020 코로나 서킷브레이커</strong>
             <span id="boss-left">4개월 버티기</span>
           </div>
@@ -134,21 +134,13 @@
 
         <!-- CURRENT 1-LINE GOAL MISSION -->
         <div class="mission-card" id="mission-card" hidden>
-          <span class="mission-kicker mono">🎯 현재 목표</span>
+          <span class="mission-kicker mono">현재 목표</span>
           <strong class="mission-txt" id="mission-txt">아래 종목 중 하나 첫 매수하기</strong>
           <span class="mission-rew mono" id="mission-rew">보상: +250만 원</span>
         </div>
       </div>
 
       <div class="center-bottom-row">
-        <!-- FLASH OPPORTUNITY ORB -->
-        <button class="flash-orb" id="flash-orb" type="button" hidden>
-          <span class="orb-ico">⚡</span>
-          <div>
-            <small class="mono">돌발 찬스! 클릭!</small>
-            <strong id="orb-txt">공모주 따상 청약!</strong>
-          </div>
-        </button>
 
         <!-- LIVE CHARACTER PORTRAIT & CLEAR GUIDE DIALOGUE -->
         <div class="comm-box" id="comm-box">
@@ -156,8 +148,8 @@
             <img id="portrait-img" src="./assets/char-bull.jpg" alt="트레이더">
           </div>
           <div class="comm-body">
-            <span class="comm-tag mono" id="comm-tag">📡 STEP 1 · 첫 투자 시작</span>
-            <strong class="comm-txt" id="comm-txt">종잣돈 1,000만 원! 아래에서 원하는 종목을 먼저 [매수]하면 시간이 흐릅니다 👇</strong>
+            <span class="comm-tag mono" id="comm-tag">STEP 1 · 첫 투자 시작</span>
+            <strong class="comm-txt" id="comm-txt">종잣돈 1,000만 원! 아래에서 원하는 종목을 먼저 [매수]하면 시간이 흐릅니다 </strong>
           </div>
         </div>
       </div>
@@ -165,6 +157,13 @@
 
     <!-- BOTTOM DOCKED COMMAND & 5 ASSET CARDS -->
     <footer class="bottom-dock">
+        <!-- FLASH OPPORTUNITY ORB -->
+        <button class="flash-orb" id="flash-orb" type="button" hidden>
+          <div>
+            <small class="mono">돌발 찬스! 클릭!</small>
+            <strong id="orb-txt">공모주 따상 청약!</strong>
+          </div>
+        </button>
       <div class="breaking-bar" id="breaking-bar">
         <span class="breaking-tag">뉴스 속보</span>
         <span class="breaking-txt" id="breaking-txt">2016년 새해! 아래 5개 자산 중 원하는 종목을 매수해 투자를 시작하세요. (차트 클릭 시 상세 호가창)</span>
@@ -172,16 +171,16 @@
 
       <div class="action-bar">
         <div class="action-deck">
-          <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 미래 뉴스 <small id="cd-in">READY</small></button>
-          <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 폭락 방어 <small>-100만</small></button>
-          <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈 +30 <small>-150만</small></button>
-          <button class="gbtn gbtn--time" id="sk-rewind" type="button" title="시간을 3개월 전으로 되돌립니다! (게임당 1회)">⏪ 타임머신 <small id="cd-rw">1회</small></button>
-          <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 대출 +1천만</button>
-          <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출 상환</button>
-          <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량 익절</button>
+          <button class="gbtn gbtn--gold" id="sk-insider" type="button">미래 뉴스 <small id="cd-in">사용 가능</small></button>
+          <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">폭락 방어 <small>-100만</small></button>
+          <button class="gbtn gbtn--green" id="sk-rest" type="button">멘탈 +30 <small>-150만</small></button>
+          <button class="gbtn gbtn--time" id="sk-rewind" type="button" title="시간을 3개월 전으로 되돌립니다! (게임당 1회)">타임머신 <small id="cd-rw">1회</small></button>
+          <button class="gbtn gbtn--purple" id="btn-borrow" type="button">대출 <small>+1,000만</small></button>
+          <button class="gbtn gbtn--slate" id="btn-repay" type="button">상환</button>
+          <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">전량 매도</button>
         </div>
         <div class="bet-toggle" role="group" aria-label="매수 비중 및 레버리지">
-          <button class="lev-btn mono" id="btn-lev" type="button" title="수익과 손실 모두 2배!">⚡ 2배 OFF</button>
+          <button class="lev-btn mono" id="btn-lev" type="button" title="수익과 손실이 약 2배, 매달 보유액의 0.8% 이자">2배 OFF</button>
           <button class="bet-btn" data-pct="0.25" type="button">25%</button>
           <button class="bet-btn is-active" data-pct="0.5" type="button">50%</button>
           <button class="bet-btn" data-pct="1" type="button">풀매수</button>
@@ -197,32 +196,31 @@
     <div class="title-bg" style="background-image:url('./assets/title-hero.jpg')"></div>
     <div class="title-vignette"></div>
     <div class="title-content">
-      <span class="title-kicker mono">2016 — 2026 REALTIME SURVIVAL GAME</span>
+      <span class="title-kicker mono">2016년부터 2026년까지, 10년</span>
       <h1 class="title-logo">고시원 탈출!<br><span>영끌 투자 생존기</span></h1>
-      <p class="title-desc">
-        <strong>하는 법 3줄 요약:</strong> ① 쌀 때 <strong>매수</strong>하고 비쌀 때 <strong>매도</strong>하세요 ② <strong>미래 뉴스·방어막</strong>으로 폭락장을 버티세요 ③ 2026년까지 <strong>고시원 → 펜트하우스</strong>까지 올라가면 승리!
-      </p>
+      <ol class="title-desc">
+        <li>종목을 사면 시간이 흐릅니다. 쌀 때 사고 비쌀 때 파세요.</li>
+        <li><strong>미래 뉴스</strong>로 폭락을 미리 보고 팔거나 <strong>방어막</strong>을 켜세요.</li>
+        <li>멘탈이 0이 되면 끝납니다. 2026년까지 버티면 등급이 나옵니다.</li>
+      </ol>
 
       <div class="perk-grid" id="perk-grid">
         <button class="perk-card is-selected" data-perk="analyst" type="button">
-          <span class="perk-ico">🧠</span>
           <strong>여의도 애널리스트</strong>
-          <small>미래 뉴스 쿨타임 절반 · 방어막 지속 +2개월</small>
+          <small>미래 뉴스 쿨타임 절반 · 방어막 6개월 (기본 4개월)</small>
         </button>
         <button class="perk-card" data-perk="beast" type="button">
-          <span class="perk-ico">🔥</span>
           <strong>야수의 심장</strong>
           <small>대출 한도 2.5배 · 급등장 피버 충전 1.5배</small>
         </button>
         <button class="perk-card" data-perk="diamond" type="button">
-          <span class="perk-ico">🛡️</span>
           <strong>다이아몬드 핸즈</strong>
-          <small>폭락장 멘탈 피해 40% 감소 · 매월 월급 +30만</small>
+          <small>폭락장 멘탈 피해 40% 감소 · 매월 저축 +10만</small>
         </button>
       </div>
 
-      <button class="gbtn gbtn--start" id="btn-play" type="button">▶ 게임 시작 (2016년 입장)</button>
-      <div class="hof-strip mono" id="hof-strip" hidden>🏆 최고 기록: <strong id="hof-best">-</strong></div>
+      <button class="gbtn gbtn--start" id="btn-play" type="button">2016년부터 시작하기</button>
+      <div class="hof-strip mono" id="hof-strip" hidden>최고 기록: <strong id="hof-best">-</strong></div>
       <nav class="site-links" aria-label="안내"><a href="./guide/">공략 보기</a><a href="./privacy/">개인정보 안내</a></nav>
     </div>
   </div>
@@ -230,9 +228,9 @@
   <!-- RELIC DRAFT MODAL -->
   <div class="overlay" id="relic-overlay" hidden>
     <div class="dil-card relic-modal">
-      <span class="dil-kicker mono">✨ 보너스 아이템 선택 (시간 일시정지)</span>
-      <h2 class="dil-title">전설의 투자 아이템 1개를 고르세요!</h2>
-      <p class="dil-desc">선택한 아이템은 2026년 결산까지 영구적으로 적용됩니다.</p>
+      <span class="dil-kicker mono">보너스 아이템 · 시간 멈춤</span>
+      <h2 class="dil-title">아이템을 하나 고르세요</h2>
+      <p class="dil-desc">2026년까지 계속 쓸 수 있습니다.</p>
       <div class="relic-choices" id="relic-choices"></div>
     </div>
   </div>
@@ -240,7 +238,7 @@
   <!-- EMERGENCY DILEMMA MODAL -->
   <div class="overlay" id="dilemma-overlay" hidden>
     <div class="dil-card">
-      <span class="dil-kicker mono">⚡ 긴급 선택지 (시간 일시정지)</span>
+      <span class="dil-kicker mono">긴급 선택 · 시간 멈춤</span>
       <h2 class="dil-title" id="dil-title"></h2>
       <p class="dil-desc" id="dil-desc"></p>
       <div class="dil-actions" id="dil-actions"></div>
@@ -252,14 +250,14 @@
     <div class="dil-card chart-modal">
       <div class="cm-head">
         <div>
-          <span class="dil-kicker mono">📊 상세 차트 & 실시간 호가창</span>
-          <h2 class="cm-title" id="cm-title">₿ 비트코인</h2>
+          <span class="dil-kicker mono">차트와 호가</span>
+          <h2 class="cm-title" id="cm-title">비트코인</h2>
         </div>
         <div class="cm-price-box mono">
           <strong id="cm-price">50만 원</strong>
           <span id="cm-chg">+0.0%</span>
         </div>
-        <button class="gbtn gbtn--sm" id="cm-close" type="button">✕</button>
+        <button class="gbtn gbtn--sm" id="cm-close" type="button">닫기</button>
       </div>
       <div class="cm-grid">
         <canvas id="cm-canvas" width="540" height="230"></canvas>
@@ -268,8 +266,8 @@
       <div class="cm-foot">
         <span class="mono" id="cm-hold">보유 0주 · 평단 -</span>
         <div style="display:flex;gap:8px">
-          <button class="tbtn tbtn--buy" id="cm-buy" type="button" style="padding:10px 22px">🔥 매수</button>
-          <button class="tbtn tbtn--sell" id="cm-sell" type="button" style="padding:10px 22px">💧 전량매도</button>
+          <button class="tbtn tbtn--buy" id="cm-buy" type="button" style="padding:10px 22px">매수</button>
+          <button class="tbtn tbtn--sell" id="cm-sell" type="button" style="padding:10px 22px">전량매도</button>
         </div>
       </div>
     </div>
@@ -278,7 +276,7 @@
   <!-- FINAL / GAME OVER MODAL -->
   <div class="overlay" id="end-overlay" hidden>
     <div class="dil-card">
-      <span class="dil-kicker mono" id="end-kicker">2026 FINAL RESULT</span>
+      <span class="dil-kicker mono" id="end-kicker">2026년 결산</span>
       <div class="end-grade mono" id="end-grade">S</div>
       <h2 class="title-logo" id="end-title" style="font-size:1.95rem;margin:8px 0"></h2>
       <p class="dil-desc" id="end-sub"></p>
@@ -289,17 +287,17 @@
         <div><span>최고 콤보 / 업적</span><strong id="e-combo"></strong></div>
       </div>
       <div class="end-chart-wrap">
-        <span class="mono end-chart-lbl">📈 나의 10년 자산 성장 곡선 (2016 → 2026)</span>
+        <span class="mono end-chart-lbl">나의 10년 자산 성장 곡선 (2016 → 2026)</span>
         <canvas id="end-chart" width="500" height="120"></canvas>
       </div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
-        <button class="gbtn gbtn--cyan" id="btn-png" type="button">📸 성적표 PNG 저장</button>
-        <button class="gbtn gbtn--start" id="btn-retry" type="button">↺ 다시 도전</button>
+        <button class="gbtn gbtn--cyan" id="btn-png" type="button">성적표 저장</button>
+        <button class="gbtn gbtn--start" id="btn-retry" type="button">다시 도전</button>
       </div>
     </div>
   </div>
 
   <script src="./audio.js?v=aaa8"></script>
-  <script src="./app.js?v=aaa9"></script>
+  <script src="./app.js?v=ab6"></script>
 </body>
 </html>
