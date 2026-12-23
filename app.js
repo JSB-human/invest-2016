@@ -149,6 +149,18 @@
     { m: 76, name: '2022 루나·자이언트스텝', dur: 4 }
   ];
 
+  const CHAPTERS = {
+    2017: '비트코인 광풍의 서막',
+    2018: '코인 빙하기와 미중 무역전쟁',
+    2019: '폭풍 전야의 반등장',
+    2020: '팬데믹 쇼크와 동학개미운동',
+    2021: '사상 첫 삼천피 · 영끌 불장',
+    2022: '자이언트스텝 · 유동성의 겨울',
+    2023: '챗GPT와 AI 반도체 혁명',
+    2024: '비트코인 현물 ETF의 시대',
+    2025: 'AI 에이전트 슈퍼사이클'
+  };
+
   const RELIC_POOL = [
     { id: 'dividend', ico: '💎', name: '존버의 배당 반지', desc: '매월 보유 투자자산의 1.5%를 배당 현금으로 자동 입금!' },
     { id: 'macro',    ico: '⚡', name: '단타 매크로 봇',   desc: '익절 시 수익 +15% 추가 보너스 & 피버 충전 +10%' },
@@ -201,6 +213,10 @@
     displayNet: START_CASH,
     lastNet: START_CASH,
     netHistory: [START_CASH],
+    rivalNet: START_CASH,
+    rivalHistory: [START_CASH],
+    rewindLeft: 1,
+    snapshots: [],
     assets: {},
     achievements: new Set(),
     triggeredEvents: new Set(),
@@ -258,6 +274,12 @@
     state.displayNet = START_CASH;
     state.lastNet = START_CASH;
     state.netHistory = [START_CASH];
+    state.rivalNet = START_CASH;
+    state.rivalHistory = [START_CASH];
+    state.rewindLeft = 1;
+    state.snapshots = [];
+    $('cd-rw').textContent = '1회';
+    $('sk-rewind').disabled = true;
     state.achievements.clear();
     state.triggeredEvents.clear();
     state.triggeredDilemmas.clear();
@@ -347,6 +369,63 @@
     const m = mood || (state.bearTimer > 0 ? 'bear' : 'bull');
     setPortrait(m);
     $('comm-txt').textContent = text;
+  }
+
+  let chapTimer = null;
+  function showChapter(year) {
+    const sub = CHAPTERS[year];
+    if (!sub) return;
+    const el = $('chapter-splash');
+    $('ch-year').textContent = `CHAPTER ${year}`;
+    $('ch-sub').textContent = sub;
+    el.hidden = false;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    clearTimeout(chapTimer);
+    chapTimer = setTimeout(() => { el.hidden = true; }, 2650);
+  }
+
+  function saveSnapshot() {
+    const assetCopy = {};
+    for (const id in state.assets) {
+      const a = state.assets[id];
+      assetCopy[id] = { price: a.price, prevPrice: a.prevPrice, chg: a.chg, qty: a.qty, costBasis: a.costBasis, history: a.history.slice() };
+    }
+    state.snapshots.push({
+      month: state.month, cash: state.cash, debt: state.debt, hp: state.hp,
+      fever: state.fever, combo: state.combo, lastNet: state.lastNet,
+      rivalNet: state.rivalNet, netHistory: state.netHistory.slice(),
+      rivalHistory: state.rivalHistory.slice(), assets: assetCopy
+    });
+    if (state.snapshots.length > 4) state.snapshots.shift();
+  }
+
+  function rewindTime() {
+    if (!state.started || state.ended || state.rewindLeft <= 0 || state.snapshots.length === 0) return;
+    const snap = state.snapshots[0]; // ~3 months ago
+    state.rewindLeft -= 1;
+    state.snapshots = [];
+    state.month = snap.month;
+    state.cash = snap.cash;
+    state.debt = snap.debt;
+    state.hp = Math.max(snap.hp, 45);
+    state.fever = snap.fever;
+    state.combo = snap.combo;
+    state.lastNet = snap.lastNet;
+    state.rivalNet = snap.rivalNet;
+    state.netHistory = snap.netHistory.slice();
+    state.rivalHistory = snap.rivalHistory.slice();
+    for (const id in snap.assets) Object.assign(state.assets[id], snap.assets[id]);
+    state.boss = null;
+    $('boss-bar').hidden = true;
+    document.body.classList.remove('is-bear');
+    sfx.levelUp();
+    triggerCutIn('⏪ TIME MACHINE ACTIVATED', `${fmtDate(state.month)}로 시간을 되돌렸습니다!`, 'bear');
+    sayComm('타임머신 가동! 과거로 돌아와 위기를 피했다!', 'bull');
+    renderHUD();
+    renderMarketCards();
+    renderChartModal();
   }
 
   let cutinTimer = null;
@@ -847,6 +926,16 @@
     const rankEl = $('rank-pill');
     if (rankEl) rankEl.textContent = getRank(net);
 
+    const rivalEl = $('rival-pill');
+    if (rivalEl && state.rivalNet > 0) {
+      const diffPct = Math.round(((net - state.rivalNet) / state.rivalNet) * 100);
+      rivalEl.textContent = `🤖 vs AI ${diffPct >= 0 ? '+' : ''}${diffPct}%`;
+      rivalEl.className = `rival-pill ${diffPct >= 0 ? 'win' : 'lose'}`;
+    }
+
+    $('cd-rw').textContent = state.rewindLeft > 0 ? `${state.rewindLeft}회` : 'USED';
+    $('sk-rewind').disabled = state.rewindLeft <= 0 || state.snapshots.length === 0 || !state.started || state.ended;
+
     const hpClamped = Math.max(0, Math.min(100, Math.round(state.hp)));
     $('hp-fill').style.width = `${hpClamped}%`;
     $('hp-num').textContent = hpClamped;
@@ -900,7 +989,9 @@
   function stepMonth() {
     if (!state.started || state.paused || state.ended) return;
 
+    saveSnapshot();
     state.month += 1;
+    if (state.month > 0 && state.month % 12 === 0) showChapter(2016 + Math.floor(state.month / 12));
     if (state.insiderCd > 0) state.insiderCd -= 1;
     if (state.shieldMonths > 0) state.shieldMonths -= 1;
 
@@ -1015,6 +1106,10 @@
 
     const net = calcNetWorth();
     state.netHistory.push(Math.max(0, net));
+    // Update AI Rival balanced benchmark (50% Nasdaq, 30% Kospi, 20% BTC + monthly salary)
+    const rivalRet = state.assets.nasdaq.chg * 0.5 + state.assets.kospi.chg * 0.3 + state.assets.btc.chg * 0.2;
+    state.rivalNet = Math.max(200, Math.round(state.rivalNet * (1 + rivalRet * 0.65) + baseSalary * 0.85));
+    state.rivalHistory.push(state.rivalNet);
     const diff = net - state.lastNet;
     const diffPct = state.lastNet > 0 ? diff / state.lastNet : 0;
     state.lastNet = net;
@@ -1172,6 +1267,17 @@
     ctx.setLineDash([5, 4]);
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(w, baseY); ctx.stroke();
+    // AI Rival Benchmark dashed cyan line
+    if (state.rivalHistory.length >= 2) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      state.rivalHistory.forEach((rv, i) => {
+        const x = (i / (state.rivalHistory.length - 1)) * (w - 16) + 8;
+        const y = h - pad - ((Math.max(min, Math.min(max, rv)) - min) / span) * (h - pad * 2);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
     ctx.restore();
 
     // Equity line
@@ -1230,14 +1336,30 @@
       ['최고 콤보 / 업적', `${state.maxCombo} COMBO · 🏆${state.achievements.size}/6`]
     ];
     stats.forEach(([k, v], i) => {
-      const x = 54 + (i % 2) * 435, y = 245 + Math.floor(i / 2) * 120;
-      ctx.fillStyle = 'rgba(15,23,42,0.8)'; ctx.fillRect(x, y, 410, 96);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(x, y, 410, 96);
-      ctx.fillStyle = '#94a3b8'; ctx.font = '700 18px "Noto Sans KR", sans-serif'; ctx.fillText(k, x + 22, y + 34);
-      ctx.fillStyle = '#f8fafc'; ctx.font = '900 28px "IBM Plex Mono", monospace'; ctx.fillText(v, x + 22, y + 74);
+      const x = 54 + (i % 2) * 435, y = 218 + Math.floor(i / 2) * 92;
+      ctx.fillStyle = 'rgba(15,23,42,0.8)'; ctx.fillRect(x, y, 410, 78);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(x, y, 410, 78);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '700 16px "Noto Sans KR", sans-serif'; ctx.fillText(k, x + 20, y + 28);
+      ctx.fillStyle = '#f8fafc'; ctx.font = '900 26px "IBM Plex Mono", monospace'; ctx.fillText(v, x + 20, y + 62);
     });
-    ctx.fillStyle = '#64748b'; ctx.font = '600 16px "IBM Plex Mono", monospace';
-    ctx.fillText('invest-2016.vercel.app', 54, 498);
+    // Embed 10-Year Equity Curve in PNG Report!
+    const data = state.netHistory;
+    if (data.length >= 2) {
+      const gx = 54, gy = 408, gw = 845, gh = 72;
+      ctx.fillStyle = 'rgba(7,11,22,0.8)'; ctx.fillRect(gx, gy, gw, gh);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.strokeRect(gx, gy, gw, gh);
+      const mn = Math.min(START_CASH * 0.5, ...data), mx = Math.max(START_CASH * 1.5, ...data);
+      const sp = Math.max(1, mx - mn);
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const px = gx + 10 + (i / (data.length - 1)) * (gw - 20);
+        const py = gy + gh - 8 - ((v - mn) / sp) * (gh - 16);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.fillStyle = '#64748b'; ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.fillText('invest-2016.vercel.app · 2016 → 2026 AAA STUDIO EDITION', 54, 504);
 
     const link = document.createElement('a');
     link.download = 'invest-2016-aaa-report.png';
@@ -1540,12 +1662,16 @@
     $('btn-bgm').onclick = () => { $('btn-bgm').textContent = Audio.toggleBGM() ? '🎵' : '🔕'; };
     $('btn-sound').onclick = () => { $('btn-sound').textContent = Audio.toggleSFX() ? '🔊' : '🔇'; };
 
+    $('sk-rewind').onclick = () => rewindTime();
+
     window.addEventListener('keydown', (e) => {
       if (!state.started || state.ended || !$('dilemma-overlay').hidden) return;
       if (e.code === 'Space') { e.preventDefault(); $('btn-pause').click(); }
+      if (e.key === 't' || e.key === 'T') rewindTime();
       const idx = parseInt(e.key, 10) - 1;
       if (idx >= 0 && idx < ASSET_DEFS.length) {
-        buyAsset(ASSET_DEFS[idx].id, window.innerWidth * 0.5, window.innerHeight * 0.65);
+        if (e.shiftKey) sellAsset(ASSET_DEFS[idx].id, window.innerWidth * 0.5, window.innerHeight * 0.65);
+        else buyAsset(ASSET_DEFS[idx].id, window.innerWidth * 0.5, window.innerHeight * 0.65);
       }
     });
 

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=aaa7">
+  <link rel="stylesheet" href="./styles.css?v=aaa8">
 </head>
 <body>
   <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
@@ -62,6 +62,7 @@
         <div class="net-kicker-row mono">
           <span class="net-kicker">내 총 순자산</span>
           <span class="rank-pill" id="rank-pill">🐜 주린이</span>
+          <span class="rival-pill" id="rival-pill" title="같은 1,000만 원으로 시작한 AI 펀드와 수익 비교">🤖 vs AI +0%</span>
         </div>
         <div class="net-row">
           <strong class="net-val mono" id="net-worth">1,000만 원</strong>
@@ -104,6 +105,12 @@
     <main class="center-stage">
       <div class="center-top-row">
         <div class="relic-tray" id="relic-tray"></div>
+
+        <!-- NON-BLOCKING YEARLY CHAPTER WATERMARK -->
+        <div class="chapter-splash" id="chapter-splash" hidden aria-hidden="true">
+          <span class="mono" id="ch-year">CHAPTER 2020</span>
+          <strong id="ch-sub">팬데믹과 동학개미운동</strong>
+        </div>
 
         <!-- CRISIS BOSS WAVE BAR (ONLY DURING MAJOR CRASHES) -->
         <div class="boss-bar" id="boss-bar" hidden>
@@ -158,6 +165,7 @@
           <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 미래 뉴스 <small id="cd-in">READY</small></button>
           <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 폭락 방어 <small>-100만</small></button>
           <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈 +30 <small>-150만</small></button>
+          <button class="gbtn gbtn--time" id="sk-rewind" type="button" title="시간을 3개월 전으로 되돌립니다! (게임당 1회)">⏪ 타임머신 <small id="cd-rw">1회</small></button>
           <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 대출 +1천만</button>
           <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출 상환</button>
           <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량 익절</button>
@@ -280,7 +288,7 @@
     </div>
   </div>
 
-  <script src="./audio.js?v=aaa7"></script>
-  <script src="./app.js?v=aaa7"></script>
+  <script src="./audio.js?v=aaa8"></script>
+  <script src="./app.js?v=aaa8"></script>
 </body>
 </html>
