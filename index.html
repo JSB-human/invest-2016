@@ -3,140 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>2016 → 2026 한국 투자 생존기 RPG — 종잣돈 1,000만 원</title>
-  <meta name="description" content="종잣돈 1,000만 원으로 10년 폭락장과 불장을 버티는 한국형 금융 생존 RPG! 영끌 대출, 찌라시 스킬, 멘탈 관리, 2026 최종 성적표.">
+  <title>2016 → 2026 영끌 생존기 — 리얼타임 투자 아케이드</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=game2">
 </head>
 <body>
   <div id="fx-layer" aria-hidden="true"></div>
   <div id="toast-box" aria-live="polite"></div>
 
-  <header class="topbar">
-    <div class="wrap topbar__inner">
-      <div class="brand">
-        <span class="brand__badge mono">RPG</span>
-        <span class="brand__title">2016 투자 생존기</span>
-        <span class="combo-badge mono" id="combo-badge" hidden>🔥 2 COMBO</span>
+  <!-- GAME CABINET WRAPPER -->
+  <div class="cabinet" id="game-root">
+    <!-- TOP ARCADE HUD -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <span class="badge-date mono" id="hud-date">2016.01</span>
+        <span class="badge-house" id="hud-house">🏚️ 신림동 고시원</span>
       </div>
-      <div class="topbar__right">
-        <span class="turn-pill mono" id="turn-pill">2016 Q1</span>
-        <button class="icon-btn" id="btn-sound" type="button" title="효과음">🔊</button>
-        <button class="icon-btn" id="btn-theme" type="button" title="다크/라이트">🌙</button>
+      <div class="hud-mid">
+        <div class="hp-wrap" title="멘탈 HP (0이면 강제 은퇴)">
+          <span class="hp-lbl">❤️ 멘탈</span>
+          <div class="hp-track"><span class="hp-fill" id="hp-fill" style="width:100%"></span></div>
+          <span class="mono hp-num" id="hp-num">100</span>
+        </div>
       </div>
+      <div class="hud-right">
+        <button class="gbtn gbtn--sm" id="btn-pause" type="button">⏸</button>
+        <button class="gbtn gbtn--sm" id="btn-spd" type="button">1×</button>
+        <button class="gbtn gbtn--sm" id="btn-sound" type="button">🔊</button>
+      </div>
+    </header>
+
+    <!-- LIVING 2D TRADER ROOM & SKYLINE CANVAS -->
+    <section class="stage-wrap">
+      <canvas id="room-canvas" width="960" height="300"></canvas>
+      <div class="stage-overlay-top">
+        <div class="net-box">
+          <span class="net-lbl">TOTAL ASSET</span>
+          <strong class="net-big mono" id="net-worth">1,000만 원</strong>
+          <span class="net-roi mono" id="net-roi">+0.0%</span>
+        </div>
+        <div class="cash-box mono">
+          <span>💵 현금 <strong id="cash-val">1,000만</strong></span>
+          <span>🏦 대출 <strong id="debt-val" style="color:#60a5fa">0원</strong></span>
+          <span class="combo-pill" id="combo-pill" hidden>🔥 3 COMBO!</span>
+        </div>
+      </div>
+      <!-- BREAKING NEWS MARQUEE BANNER -->
+      <div class="breaking-bar" id="breaking-bar">
+        <span class="breaking-tag">BREAKING</span>
+        <span class="breaking-txt" id="breaking-txt">2016년 새해! 1,000만 원으로 고시원 탈출을 시작하세요!</span>
+      </div>
+    </section>
+
+    <!-- ACTIVE SKILLS & LOAN ARCADE DECK -->
+    <section class="action-deck">
+      <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 찌라시 <small id="cd-in">READY</small></button>
+      <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 방어막 <small>-100만</small></button>
+      <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈+30 <small>-150만</small></button>
+      <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 영끌 +1천만</button>
+      <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출상환</button>
+      <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량익절</button>
+    </section>
+
+    <!-- LIVE REALTIME ASSET TRADING DECK (5 CARDS) -->
+    <section class="market-deck" id="market-deck"></section>
+  </div>
+
+  <!-- START TITLE SCREEN OVERLAY -->
+  <div class="overlay" id="start-overlay">
+    <div class="start-card">
+      <span class="start-kicker mono">2016 — 2026 REALTIME SURVIVAL GAME</span>
+      <h1 class="start-title">고시원 탈출!<br><span>영끌 투자 생존기</span></h1>
+      <p class="start-desc">종잣돈 1,000만 원으로 실시간으로 요동치는 10년 장세를 버텨<br>신림동 고시원에서 여의도 펜트하우스까지 올라가세요!</p>
+      <div class="start-rules">
+        <span>⚡ 실시간 시세 & 뉴스 속보</span>
+        <span>🏚️ 자산에 따라 방이 진화</span>
+        <span>💀 멘탈 0 / 마진콜 시 파산</span>
+      </div>
+      <button class="gbtn gbtn--start" id="btn-play" type="button">▶ 게임 시작 (2016년 입장)</button>
     </div>
-    <div class="timeline-bar"><span class="timeline-bar__fill" id="tl-fill"></span></div>
-  </header>
+  </div>
 
-  <main class="wrap main" id="game-root">
-    <!-- RPG Status Bar (Net Worth + Mental HP + Debt) -->
-    <section class="rpg-hud" aria-label="플레이어 상태창">
-      <div class="card card--net">
-        <div class="net-top">
-          <span class="k">총 순자산 (자본 - 대출)</span>
-          <span class="net-pct mono" id="net-pct">0.0%</span>
-        </div>
-        <strong class="net-val mono" id="net-worth">1,000만 원</strong>
-        <div class="sub-metrics mono">
-          <span>💵 현금 <strong id="cash-val">1,000만 원</strong></span>
-          <span>📊 투자 <strong id="inv-val">0원</strong></span>
-          <span>🏦 대출 <strong id="debt-val" style="color:var(--down)">0원</strong></span>
-        </div>
+  <!-- REIGNS-STYLE DILEMMA POPUP (AUTO-PAUSES GAME) -->
+  <div class="overlay" id="dilemma-overlay" hidden>
+    <div class="dil-card">
+      <span class="dil-kicker mono">⚡ 긴급 인생 선택지 (시간 일시정지)</span>
+      <h2 class="dil-title" id="dil-title"></h2>
+      <p class="dil-desc" id="dil-desc"></p>
+      <div class="dil-actions" id="dil-actions"></div>
+    </div>
+  </div>
+
+  <!-- FINAL / GAME OVER MODAL -->
+  <div class="overlay" id="end-overlay" hidden>
+    <div class="start-card">
+      <span class="start-kicker mono" id="end-kicker">2026 FINAL RESULT</span>
+      <h2 class="start-title" id="end-title" style="font-size:1.9rem"></h2>
+      <p class="start-desc" id="end-sub"></p>
+      <div class="end-stats mono">
+        <div><span>최종 순자산</span><strong id="e-net"></strong></div>
+        <div><span>최종 주거지</span><strong id="e-house"></strong></div>
+        <div><span>누적 수익률</span><strong id="e-roi"></strong></div>
+        <div><span>최고 콤보</span><strong id="e-combo"></strong></div>
       </div>
-
-      <div class="card card--mental">
-        <div class="mental-head">
-          <span class="k">❤️ 투자자 멘탈 (0이면 강제 은퇴!)</span>
-          <strong class="mono" id="hp-txt">100 / 100</strong>
-        </div>
-        <div class="hp-bar"><span class="hp-bar__fill" id="hp-fill" style="width:100%"></span></div>
-        <div class="loan-row">
-          <button class="mini-btn" id="btn-borrow" type="button">🏦 영끌 대출 (+1,000만)</button>
-          <button class="mini-btn" id="btn-repay" type="button">💸 대출 상환</button>
-          <span class="mono rate-lbl" id="rate-lbl">금리 3.5%</span>
-        </div>
-      </div>
-
-      <div class="card card--chart">
-        <div class="chart-head">
-          <span class="k">자산 그래프 (실선: 나 / 점선: 예금)</span>
-          <span class="mono chart-max" id="max-dd">MDD 0%</span>
-        </div>
-        <canvas id="net-chart" width="520" height="104"></canvas>
-      </div>
-    </section>
-
-    <!-- Active Strategy Skills -->
-    <section class="skills-bar" aria-label="액티브 전략 스킬">
-      <button class="skill-btn" id="sk-insider" type="button">
-        <span class="sk-icon">🔮</span>
-        <span class="sk-body"><strong>찌라시 엿보기</strong><small id="sk-insider-sub">다음 분기 급등주 힌트</small></span>
-      </button>
-      <button class="skill-btn" id="sk-hedge" type="button">
-        <span class="sk-icon">🛡️</span>
-        <span class="sk-body"><strong>풋옵션 방어막</strong><small id="sk-hedge-sub">하락 50% 방어 (-100만)</small></span>
-      </button>
-      <button class="skill-btn" id="sk-rest" type="button">
-        <span class="sk-icon">☕</span>
-        <span class="sk-body"><strong>멘탈 케어 휴식</strong><small id="sk-rest-sub">멘탈 +25 회복 (-150만)</small></span>
-      </button>
-    </section>
-
-    <!-- Breaking News & Event Card -->
-    <section class="news-card" id="news-card" aria-live="polite">
-      <div class="news-head">
-        <span class="news-tag mono" id="news-tag">속보 · 2016 Q1</span>
-        <span class="news-mood" id="news-mood">시장 분위기: 평온</span>
-      </div>
-      <h1 class="news-title" id="news-title">2016년 새해, 통장에 종잣돈 1,000만 원이 모였습니다.</h1>
-      <p class="news-desc" id="news-desc">매 분기 근로소득이 입금됩니다. 찌라시·방어막·영끌 대출을 활용해 2026년까지 살아남으세요!</p>
-      <p class="insider-hint" id="insider-hint" hidden></p>
-      <div class="dilemma" id="dilemma" hidden>
-        <p class="dilemma__q" id="dil-q"></p>
-        <div class="dilemma__btns" id="dil-btns"></div>
-      </div>
-    </section>
-
-    <!-- 5 Assets Trading Grid -->
-    <section class="market-sec" aria-label="투자 자산 목록">
-      <div class="market-head">
-        <h2>실시간 호가창 <span class="sal-chip mono" id="sal-val">분기 급여 +150만</span></h2>
-        <div class="market-actions">
-          <button class="btn-sub" id="btn-sell-all" type="button">전량 현금화</button>
-          <button class="btn-next" id="btn-next" type="button">다음 분기 진행 →</button>
-        </div>
-      </div>
-      <div class="assets-grid" id="assets-grid"></div>
-    </section>
-
-    <!-- Achievements & Log -->
-    <section class="log-sec" aria-label="업적 및 일지">
-      <div class="ach-row" id="ach-row"></div>
-      <ul class="log-list" id="log-list"></ul>
-    </section>
-  </main>
-
-  <!-- Final 2026 / Game Over Modal -->
-  <div class="modal-bg" id="modal-bg" hidden>
-    <div class="modal" role="dialog" aria-labelledby="res-title">
-      <span class="res-kicker mono" id="res-kicker">2026 Q4 · 10년 결산 성적표</span>
-      <h2 class="res-rank" id="res-title">전설의 투자자</h2>
-      <p class="res-sub" id="res-sub"></p>
-      <div class="res-grid mono">
-        <div class="res-cell"><span>최종 순자산</span><strong id="r-net">-</strong></div>
-        <div class="res-cell"><span>누적 수익률</span><strong id="r-roi">-</strong></div>
-        <div class="res-cell"><span>예금 대비 초과수익</span><strong id="r-alpha">-</strong></div>
-        <div class="res-cell"><span>해금 업적</span><strong id="r-ach">-</strong></div>
-      </div>
-      <div class="modal-btns">
-        <button class="btn-sub" id="btn-png" type="button">📸 성적표 PNG 저장</button>
-        <button class="btn-next" id="btn-retry" type="button">↺ 2016년으로 타임슬립</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+        <button class="gbtn gbtn--cyan" id="btn-png" type="button">📸 성적표 PNG 저장</button>
+        <button class="gbtn gbtn--start" id="btn-retry" type="button">↺ 2016년으로 다시 도전</button>
       </div>
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=game2"></script>
 </body>
 </html>

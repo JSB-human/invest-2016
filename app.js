@@ -1,438 +1,1358 @@
+/* 2016 → 2026 영끌 투자 생존기 — Realtime Arcade Game Engine */
 (() => {
-  const ASSETS_DEF = [
-    { id: 'kospi', name: '코스피 반도체', sub: '삼성·하이닉스 대표 지수', start: 20000, vol: 0.08 },
-    { id: 'nasdaq', name: '미국 나스닥 빅테크', sub: '애플·엔비디아·테슬라', start: 50000, vol: 0.11 },
-    { id: 'btc', name: '비트코인 (BTC)', sub: '김프·반감기 초고변동성', start: 500000, vol: 0.28 },
-    { id: 'apt', name: '서울 아파트 지분', sub: '강남·마용성 주거 리츠', start: 100000, vol: 0.05 },
-    { id: 'bond', name: '정기예금 · 달러채', sub: '안전자산 · 분기 이자', start: 10000, vol: 0.015 }
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Audio Synthesizer (Web Audio Arcade SFX) ----------
+  let audioCtx = null;
+  let soundOn = true;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, dur = 0.09, type = 'triangle', vol = 0.08, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+  const sfx = {
+    buy: () => { beep(520, 0.07, 'triangle', 0.08); beep(740, 0.08, 'triangle', 0.07, 0.05); },
+    sell: () => { beep(660, 0.07, 'sine', 0.08); beep(880, 0.09, 'sine', 0.08, 0.05); beep(1180, 0.12, 'triangle', 0.07, 0.1); },
+    bull: () => { [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.11, 'triangle', 0.07, i * 0.055)); },
+    crash: () => { beep(220, 0.16, 'sawtooth', 0.07); beep(145, 0.24, 'sawtooth', 0.07, 0.12); },
+    levelUp: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => beep(f, 0.14, 'square', 0.055, i * 0.07)); },
+    skill: () => { beep(440, 0.08, 'sine', 0.07); beep(880, 0.14, 'sine', 0.08, 0.06); },
+    alert: () => { beep(600, 0.09, 'square', 0.05); beep(780, 0.12, 'square', 0.05, 0.1); },
+    over: () => { [330, 294, 247, 196].forEach((f, i) => beep(f, 0.18, 'sawtooth', 0.06, i * 0.13)); }
+  };
+
+  // ---------- Game Data ----------
+  const TOTAL_MONTHS = 120; // 2016.01 ~ 2025.12 -> 2026.01 결산
+  const START_CASH = 1000;  // 1,000만 원 (단위: 만원)
+
+  const HOUSES = [
+    { tier: 0, min: -Infinity, name: '🏚️ 신림동 고시원', short: '신림동 고시원' },
+    { tier: 1, min: 4000,      name: '🏢 원룸 오피스텔', short: '원룸 오피스텔' },
+    { tier: 2, min: 12000,     name: '🌆 한강뷰 레지던스', short: '한강뷰 레지던스' },
+    { tier: 3, min: 30000,     name: '👑 여의도 펜트하우스', short: '여의도 펜트하우스' }
   ];
 
-  const ACHS = [
-    { id: '100m', label: '💰 첫 1억 달성' },
-    { id: '300m', label: '👑 3억 클럽' },
-    { id: 'beast', label: '🦁 야수의 심장 (코인 풀매수)' },
-    { id: 'loan', label: '🏦 영끌의 신 (대출 활용)' },
-    { id: 'combo', label: '🔥 4연속 불장 콤보' },
-    { id: 'shield', label: '🛡️ 풋옵션 방어 성공' }
+  const ASSET_DEFS = [
+    { id: 'kospi',  name: '🇰🇷 코스피200',  start: 20,  vol: 0.055, color: '#ff6b81' },
+    { id: 'nasdaq', name: '🇺🇸 나스닥100',  start: 50,  vol: 0.070, color: '#38bdf8' },
+    { id: 'btc',    name: '₿ 비트코인',    start: 50,  vol: 0.165, color: '#fbbf24' },
+    { id: 'apt',    name: '🏢 서울 아파트', start: 100, vol: 0.028, color: '#a855f7' },
+    { id: 'bond',   name: '🛡️ 달러·국채',  start: 20,  vol: 0.022, color: '#22c55e' }
   ];
 
+  // Yearly baseline drift per month (10 years: 2016..2025)
+  const YEAR_DRIFT = {
+    kospi:  [0.006, 0.015, -0.012, 0.008, 0.024, 0.006, -0.018, 0.012, 0.004, 0.011],
+    nasdaq: [0.010, 0.020,  0.002, 0.024, 0.032, 0.020, -0.024, 0.034, 0.024, 0.018],
+    btc:    [0.055, 0.140, -0.080, 0.045, 0.105, 0.045, -0.065, 0.070, 0.068, 0.030],
+    apt:    [0.008, 0.014,  0.016, 0.012, 0.018, 0.020, -0.010, -0.004, 0.011, 0.010],
+    bond:   [0.002, 0.001,  0.004, 0.003, 0.002, 0.001,  0.014,  0.005, 0.004, 0.003]
+  };
+
+  // Historical Breaking News Shocks (month index 0..119)
   const EVENTS = [
-    { q:'2016 Q1', rate:3.2, mood:'평온', title:'2016년 새해, 종잣돈 1,000만 원으로 투자 시작!', desc:'이세돌 vs 알파고 대국이 전 세계를 흔들며 AI 시대의 서막이 열렸습니다.', drift:{ kospi:0.03, nasdaq:0.05, btc:0.08, apt:0.02, bond:0.01 } },
-    { q:'2016 Q2', rate:3.0, mood:'불안', bear:true, title:'영국 브렉시트(Brexit) 가결 충격!', desc:'유럽 증시와 코스피가 출렁이며 안전자산인 달러 채권에 자금이 몰립니다.', drift:{ kospi:-0.05, nasdaq:-0.03, btc:0.18, apt:0.02, bond:0.03 } },
-    { q:'2016 Q3', rate:3.0, mood:'상승', title:'반도체 슈퍼사이클 시동, D램 호황', desc:'국내 IT 대형주와 미국 빅테크가 나란히 반등합니다.', drift:{ kospi:0.08, nasdaq:0.09, btc:0.06, apt:0.03, bond:0.005 } },
-    { q:'2016 Q4', rate:3.2, mood:'관망', title:'미국 대선 트럼프 당선, 감세 기대감', desc:'미국 증시가 랠리를 시작하고 서울 강남 재건축 열기가 달아오릅니다.', drift:{ kospi:0.02, nasdaq:0.08, btc:0.25, apt:0.04, bond:0.01 } },
-    { q:'2017 Q1', rate:3.2, mood:'활황', title:'코스피 6년 박스피 돌파 임박!', desc:'외국인 매수세가 몰리며 반도체 투톱이 사상 최고 실적을 경신합니다.', drift:{ kospi:0.10, nasdaq:0.11, btc:0.32, apt:0.04, bond:0.005 } },
-    { q:'2017 Q2', rate:3.3, mood:'과열', title:'암호화폐 거래소 열풍, 대학생도 코인 투자', desc:'비트코인이 300만 원을 돌파하며 연일 뉴스 헤드라인을 장식합니다.', drift:{ kospi:0.07, nasdaq:0.08, btc:0.65, apt:0.05, bond:0.005 } },
-    { q:'2017 Q3', rate:3.4, mood:'규제', title:'8·2 부동산 대책 발표, 다주택자 양도세 강화', desc:'강력한 규제에도 똘똘한 한 채 선호 현상이 나타납니다.', drift:{ kospi:0.03, nasdaq:0.06, btc:0.55, apt:0.02, bond:0.01 } },
-    { q:'2017 Q4', rate:3.6, mood:'광기', title:'비트코인 2,500만 원 & 김치프리미엄 40%!', desc:'"지금 안 사면 벼락거지" 카페마다 차트 창이 켜져 있습니다.', drift:{ kospi:0.04, nasdaq:0.07, btc:1.10, apt:0.06, bond:0.005 },
-      dilemma:{ q:'🔥 돌발 제안: 동료가 "김프 차익거래 봇"에 300만 원만 같이 넣자고 합니다.', opts:[
-        { label:'300만 원 베팅한다 (성공 시 +480만)', fn:(st)=>{ if(st.cash<3000000) return '현금이 부족해 참여하지 못했습니다.'; st.cash-=3000000; if(Math.random()<0.48){ st.cash+=7800000; st.hp=Math.min(100,st.hp+10); return '대박! 김프 차익 실현으로 +480만 원을 벌었습니다!'; } st.hp=Math.max(0,st.hp-16); return '출금 정지 먹튀... 300만 원 손실 & 멘탈 -16!'; } },
-        { label:'거절하고 내 원칙대로 간다 (멘탈 +5)', fn:(st)=>{ st.hp=Math.min(100,st.hp+5); return '현명한 거절! 현금과 멘탈을 지켰습니다.'; } }
-      ]}
-    },
-    { q:'2018 Q1', rate:3.8, mood:'폭락', bear:true, title:'"가상화폐 거래소 폐쇄 검토" — 박상기의 난', desc:'비트코인이 고점 대비 반토막 나며 코인판에 곡소리가 울려 퍼집니다.', drift:{ kospi:-0.04, nasdaq:0.04, btc:-0.48, apt:0.05, bond:0.015 } },
-    { q:'2018 Q2', rate:3.9, mood:'긴장', title:'미·중 무역전쟁 본격화, 관세 폭탄', desc:'한국 증시가 흔들리는 사이 서울 집값은 불장이 이어집니다.', drift:{ kospi:-0.06, nasdaq:0.06, btc:-0.25, apt:0.07, bond:0.02 } },
-    { q:'2018 Q3', rate:4.0, mood:'규제', title:'9·13 부동산 대책, 마용성 신고가 행진', desc:'서울 아파트 가격 상승세가 꺾이지 않습니다.', drift:{ kospi:-0.02, nasdaq:0.07, btc:-0.12, apt:0.08, bond:0.01 } },
-    { q:'2018 Q4', rate:4.2, mood:'침체', bear:true, title:'글로벌 증시 검은 10월, 크립토 윈터 도래', desc:'나스닥과 코스피가 동반 급락하고 비트코인은 400만 원대까지 추락합니다.', drift:{ kospi:-0.12, nasdaq:-0.14, btc:-0.42, apt:0.01, bond:0.025 } },
-    { q:'2019 Q1', rate:3.9, mood:'반등', title:'연준 금리 동결 시사, 기술주 빠른 회복', desc:'바닥을 찍은 나스닥과 반도체가 반등에 성공합니다.', drift:{ kospi:0.06, nasdaq:0.15, btc:0.15, apt:-0.01, bond:0.01 } },
-    { q:'2019 Q2', rate:3.7, mood:'상승', title:'비트코인 1,000만 원 재돌파, 미니 불장', desc:'페이스북 리브라 발표로 암호화폐가 다시 주목받습니다.', drift:{ kospi:0.01, nasdaq:0.05, btc:0.85, apt:0.02, bond:0.015 } },
-    { q:'2019 Q3', rate:3.5, mood:'갈등', bear:true, title:'일본 반도체 소재 수출 규제, 소부장 국산화', desc:'국내 증시가 일시 급락하지만 소재·부품·장비 테마가 부상합니다.', drift:{ kospi:-0.05, nasdaq:0.02, btc:-0.22, apt:0.04, bond:0.02 } },
-    { q:'2019 Q4', rate:3.3, mood:'호황', title:'미·중 1단계 무역합의, 연말 산타랠리', desc:'미국 증시가 사상 최고치를 경신하며 2010년대를 마무리합니다.', drift:{ kospi:0.08, nasdaq:0.12, btc:-0.08, apt:0.06, bond:0.005 } },
-    { q:'2020 Q1', rate:2.5, mood:'공포', bear:true, title:'코로나19 팬데믹 선언! 서킷브레이커 발동', desc:'전 세계가 락다운에 들어가며 모든 위험자산이 폭락합니다. 위기인가 기회인가?', drift:{ kospi:-0.22, nasdaq:-0.16, btc:-0.28, apt:0.01, bond:0.05 } },
-    { q:'2020 Q2', rate:2.2, mood:'광풍', title:'연준 무제한 양적완화 & 동학개미운동 폭발!', desc:'제로금리와 엄청난 유동성이 풀리며 주식시장이 V자 폭등을 시작합니다.', drift:{ kospi:0.20, nasdaq:0.28, btc:0.42, apt:0.07, bond:0.005 },
-      dilemma:{ q:'🏠 돌발 이벤트: 서울 신축 아파트 청약 당첨! 계약금 1,000만 원 넣을까요?', opts:[
-        { label:'1,000만 원으로 아파트 지분 매수 (+20% 보너스)', fn:(st)=>{ if(st.cash<10000000) return '현금이 1,000만 원 미만이라 청약을 포기했습니다.'; st.cash-=10000000; st.holdings.apt += 12000000 / st.prices.apt; st.hp=Math.min(100,st.hp+12); return '청약 성공! 시세보다 20% 싸게 서울 아파트 지분을 확보했습니다!'; } },
-        { label:'유동성 확보를 위해 포기한다', fn:()=> '청약을 포기하고 현금을 유지했습니다.' }
-      ]}
-    },
-    { q:'2020 Q3', rate:2.2, mood:'질주', title:'서학개미 테슬라·애플 폭주, 영끌 패닉바잉', desc:'2030 세대가 주식과 서울 아파트로 대거 몰려듭니다.', drift:{ kospi:0.11, nasdaq:0.18, btc:0.22, apt:0.09, bond:0.003 } },
-    { q:'2020 Q4', rate:2.3, mood:'환희', title:'코스피 2,800 돌파 · 비트코인 전고점 경신', desc:'기관 투자자들이 비트코인을 사들이며 대세 상승장이 열립니다.', drift:{ kospi:0.18, nasdaq:0.14, btc:0.95, apt:0.08, bond:0.002 } },
-    { q:'2021 Q1', rate:2.4, mood:'역사', title:'코스피 사상 첫 3,000 돌파! (삼천피 시대)', desc:'테슬라의 비트코인 매입 발표로 코인 시장이 폭발합니다.', drift:{ kospi:0.09, nasdaq:0.06, btc:0.88, apt:0.08, bond:0.003 } },
-    { q:'2021 Q2', rate:2.6, mood:'혼조', title:'머스크 트윗 한 줄에 코인 급락, 집값은 고공행진', desc:'비트코인이 급조정을 받지만 나스닥과 서울 아파트는 계속 오릅니다.', drift:{ kospi:0.06, nasdaq:0.10, btc:-0.35, apt:0.09, bond:0.004 } },
-    { q:'2021 Q3', rate:3.1, mood:'고점', title:'한국은행 기준금리 인상 시작, 유동성 파티 종료 예고', desc:'영끌 대출 이자 부담이 서서히 커지기 시작합니다.', drift:{ kospi:-0.05, nasdaq:0.03, btc:0.28, apt:0.07, bond:0.008 },
-      dilemma:{ q:'🚀 돌발 제안: 대학 선배의 AI 스타트업 시드 라운드 — 500만 원 투자할까요?', opts:[
-        { label:'500만 원 엔젤 투자한다', fn:(st)=>{ if(st.cash<5000000) return '현금이 부족합니다.'; st.cash-=5000000; st.angelInvested=true; return '500만 원 엔젤 투자 완료! 2023년 AI 붐을 기다려봅시다!'; } },
-        { label:'패스하고 상장 자산에 집중', fn:()=> '비상장 리스크를 피해 패스했습니다.' }
-      ]}
-    },
-    { q:'2021 Q4', rate:3.5, mood:'정점', title:'비트코인 8,000만 원 터치 · 나스닥 사상 최고치', desc:'인플레이션 우려 속에서도 시장은 마지막 불꽃을 태웁니다.', drift:{ kospi:-0.02, nasdaq:0.09, btc:0.18, apt:0.04, bond:0.008 } },
-    { q:'2022 Q1', rate:4.4, mood:'충격', bear:true, title:'우크라이나 전쟁 & 인플레이션 8% 쇼크', desc:'연준의 공격적 긴축 예고에 기술주와 코인이 급락합니다.', drift:{ kospi:-0.08, nasdaq:-0.12, btc:-0.15, apt:-0.02, bond:0.025 } },
-    { q:'2022 Q2', rate:5.8, mood:'패닉', bear:true, title:'루나·테라 99.9% 붕괴 & 연준 자이언트 스텝!', desc:'암호화폐 대폭락과 고금리 충격으로 전 자산군이 얼어붙습니다.', drift:{ kospi:-0.14, nasdaq:-0.21, btc:-0.52, apt:-0.06, bond:0.035 } },
-    { q:'2022 Q3', rate:6.8, mood:'고금리', bear:true, title:'원·달러 1,440원 돌파, 대출 금리 7% 육박!', desc:'주식·부동산 모두 얼어붙고 안전 예금과 달러로 자금이 대피합니다.', drift:{ kospi:-0.07, nasdaq:-0.06, btc:-0.05, apt:-0.08, bond:0.045 } },
-    { q:'2022 Q4', rate:7.2, mood:'빙하기', bear:true, title:'FTX 파산 사태 & 영끌 아파트 거래 절벽', desc:'최악의 한 해가 저물어갑니다. 하지만 어둠 끝엔 늘 새벽이 옵니다.', drift:{ kospi:0.03, nasdaq:-0.04, btc:-0.20, apt:-0.09, bond:0.02 } },
-    { q:'2023 Q1', rate:6.4, mood:'혁명', title:'ChatGPT 돌풍! 생성형 AI 시대 개막', desc:'AI 반도체 수요 폭발로 나스닥과 엔비디아, 비트코인이 강하게 반등합니다.', drift:{ kospi:0.09, nasdaq:0.18, btc:0.55, apt:-0.02, bond:0.012 } },
-    { q:'2023 Q2', rate:6.0, mood:'랠리', title:'엔비디아 시총 1조 달러 & AI 슈퍼사이클', desc:'AI 랠리가 시장을 이끌고 서울 핵심지 아파트가 반등합니다.', drift:{ kospi:0.05, nasdaq:0.15, btc:0.10, apt:0.03, bond:0.012 },
-      dilemma:{ q:'⚡ AI 붐 도래! 2021년 엔젤 투자 결과 확인 / 단기 AI 스윙', opts:[
-        { label:'결과 확인 / 300만 원 AI 스윙', fn:(st)=>{ if(st.angelInvested){ st.angelInvested=false; st.cash+=35000000; st.hp=Math.min(100,st.hp+15); return '🎉 대박!! AI 스타트업이 빅테크에 인수되어 +3,500만 원 회수! (7배)'; } if(st.cash<3000000) return '현금이 부족합니다.'; st.cash-=3000000; st.cash+=4800000; return 'AI 반도체 단타 성공! +180만 원 수익!'; } },
-        { label:'차분히 포트폴리오 유지', fn:(st)=>{ if(st.angelInvested){ st.angelInvested=false; st.cash+=35000000; return '🎉 2021년 AI 스타트업이 인수되어 +3,500만 원이 입금되었습니다!'; } return '차분하게 리스크를 관리했습니다.'; } }
-      ]}
-    },
-    { q:'2023 Q3', rate:5.8, mood:'숨고르기', title:'미국 국채금리 5% 육박, 기술주 일시 조정', desc:'고금리 장기화 우려로 시장이 잠시 숨을 고릅니다.', drift:{ kospi:-0.04, nasdaq:-0.03, btc:-0.08, apt:0.03, bond:0.018 } },
-    { q:'2023 Q4', rate:5.4, mood:'기대', title:'비트코인 현물 ETF 승인 임박 & 금리 인하 기대', desc:'위험자산 전반에 연말 훈풍이 불어옵니다.', drift:{ kospi:0.06, nasdaq:0.13, btc:0.48, apt:0.02, bond:0.012 } },
-    { q:'2024 Q1', rate:5.0, mood:'돌파', title:'미국 비트코인 현물 ETF 승인! BTC 1억 원 돌파', desc:'엔비디아 HBM 호황으로 반도체와 비트코인이 동반 질주합니다.', drift:{ kospi:0.05, nasdaq:0.11, btc:0.58, apt:0.02, bond:0.01 } },
-    { q:'2024 Q2', rate:4.8, mood:'호황', title:'AI 데이터센터 전력·반도체 슈퍼사이클', desc:'나스닥 빅테크가 신고가를 갈아치우고 서울 아파트도 상승 전환합니다.', drift:{ kospi:0.04, nasdaq:0.10, btc:-0.08, apt:0.05, bond:0.01 } },
-    { q:'2024 Q3', rate:4.4, mood:'출렁', bear:true, title:'엔캐리 트레이드 청산 쇼크 후 V자 반등', desc:'8월 블랙 먼데이 급락 후 연준 빅컷(0.5%p 인하)으로 회복합니다.', drift:{ kospi:-0.06, nasdaq:0.04, btc:0.06, apt:0.06, bond:0.015 } },
-    { q:'2024 Q4', rate:4.2, mood:'폭등', title:'친크립토 정책 기대감, 비트코인 1.4억 원 시대', desc:'미국 증시와 암호화폐가 폭발적인 랠리를 펼칩니다.', drift:{ kospi:-0.04, nasdaq:0.09, btc:0.45, apt:0.03, bond:0.015 } },
-    { q:'2025 Q1', rate:3.9, mood:'전환', title:'AI 에이전트·로보틱스 상용화 원년', desc:'소프트웨어와 자율주행·로봇 기업들로 자금이 이동합니다.', drift:{ kospi:0.06, nasdaq:0.08, btc:0.05, apt:0.03, bond:0.01 } },
-    { q:'2025 Q2', rate:3.8, mood:'변동', title:'글로벌 관세 재협상, 단기 출렁임 후 회복', desc:'무역 긴장으로 흔들리지만 빅테크 실적이 시장을 지탱합니다.', drift:{ kospi:0.03, nasdaq:0.06, btc:0.14, apt:0.04, bond:0.012 } },
-    { q:'2025 Q3', rate:3.6, mood:'상승', title:'한국 증시 밸류업 & AI 반도체 수출 역대 최대', desc:'저평가 해소와 실적 호조로 국내외 증시가 동반 강세입니다.', drift:{ kospi:0.11, nasdaq:0.09, btc:0.12, apt:0.04, bond:0.008 } },
-    { q:'2025 Q4', rate:3.5, mood:'결산', title:'2026년 대망의 10년 결산 직전 마지막 분기!', desc:'마지막 리밸런싱 기회! 다음 버튼을 누르면 10년 최종 성적표가 공개됩니다!', drift:{ kospi:0.05, nasdaq:0.07, btc:0.10, apt:0.03, bond:0.01 } }
+    { m: 2,   type: 'bull', text: '2016.03 알파고 쇼크! AI 기대감에 나스닥 기술주 급등', fx: { nasdaq: 0.14, kospi: 0.05 } },
+    { m: 11,  type: 'bull', text: '2016.12 미국 금리인상 불확실성 해소 · 글로벌 산타랠리!', fx: { kospi: 0.08, nasdaq: 0.09, btc: 0.22 } },
+    { m: 22,  type: 'bull', text: '2017.11 비트코인 김치프리미엄 광풍! 2,000만 원 돌파 임박', fx: { btc: 0.58, kospi: 0.06 } },
+    { m: 24,  type: 'bear', text: '2018.01 "박상기의 난" 코인 거래소 폐쇄 발언! 비트코인 폭락', fx: { btc: -0.44, bond: 0.05 } },
+    { m: 33,  type: 'bear', text: '2018.10 미중 무역전쟁 격화 · 검은 10월 증시 급락', fx: { kospi: -0.15, nasdaq: -0.13, bond: 0.06 } },
+    { m: 50,  type: 'bear', text: '2020.03 코로나19 팬데믹! 글로벌 서킷브레이커 동시 발동', fx: { kospi: -0.24, nasdaq: -0.20, btc: -0.34, bond: 0.12 } },
+    { m: 53,  type: 'bull', text: '2020.06 동학개미운동 & 연준 무제한 돈풀기! V자 대반등', fx: { kospi: 0.20, nasdaq: 0.24, btc: 0.35, apt: 0.08 } },
+    { m: 60,  type: 'bull', text: '2021.01 코스피 사상 첫 3,000 돌파! 영끌·빚투 불장 피버', fx: { kospi: 0.16, apt: 0.11, btc: 0.42 } },
+    { m: 76,  type: 'bear', text: '2022.05 루나·테라 폭락 & 연준 자이언트스텝! 유동성 쇼크', fx: { btc: -0.42, nasdaq: -0.18, kospi: -0.14, apt: -0.07, bond: 0.11 } },
+    { m: 86,  type: 'bull', text: '2023.03 챗GPT 열풍 & 엔비디아 어닝 서프라이즈! AI 불장 시작', fx: { nasdaq: 0.25, kospi: 0.10, btc: 0.26 } },
+    { m: 96,  type: 'bull', text: '2024.01 미국 비트코인 현물 ETF 전격 승인! 기관 자금 유입', fx: { btc: 0.45, nasdaq: 0.12 } },
+    { m: 103, type: 'bear', text: '2024.08 엔캐리 트레이드 청산 쇼크! 아시아 증시 일시 급락', fx: { kospi: -0.13, nasdaq: -0.10, bond: 0.08 } },
+    { m: 111, type: 'bull', text: '2025.04 AI 에이전트 슈퍼사이클! 빅테크·반도체 사상 최고치', fx: { nasdaq: 0.22, kospi: 0.14, btc: 0.28, apt: 0.07 } }
   ];
 
-  let state = null, soundOn = true, ac = null;
+  // Reigns-style Emergency Dilemmas (auto-pause game)
+  const DILEMMAS = [
+    {
+      m: 18,
+      title: '🍻 대학 동기의 은밀한 코인 찌라시',
+      desc: '“야, 나만 아는 알트코인 곧 상장한대. 500만 원만 같이 넣자. 대박 아니면 휴지조각!”',
+      choices: [
+        {
+          label: '🔥 500만 원 베팅! (50% 대박 +1,800만 / 50% 상폐)',
+          cls: 'gbtn--gold',
+          run: (s) => {
+            if (s.cash < 500) return '현금이 부족해 베팅하지 못했습니다. (멘탈 +5)';
+            s.cash -= 500;
+            if (Math.random() < 0.55) {
+              s.cash += 1800;
+              sfx.bull();
+              spawnCoins(26);
+              return '🎉 상장 빔 적중! +1,800만 원 현금 획득!';
+            } else {
+              s.hp = Math.max(0, s.hp - 15);
+              sfx.crash();
+              return '💀 러그풀 당했다... 500만 원 증발 & 멘탈 -15';
+            }
+          }
+        },
+        {
+          label: '🛡️ 정중히 거절하고 안전하게 존버 (멘탈 +12)',
+          cls: 'gbtn--cyan',
+          run: (s) => {
+            s.hp = Math.min(100, s.hp + 12);
+            sfx.skill();
+            return '🧘 유혹을 이겨냈습니다! 멘탈 +12 회복';
+          }
+        }
+      ]
+    },
+    {
+      m: 49,
+      title: '😷 2020년 초, 심상치 않은 전염병 뉴스',
+      desc: '해외에서 원인 불명의 바이러스가 퍼지고 있다는 속보가 떴습니다. 미리 대응할까요?',
+      choices: [
+        {
+          label: '🛡️ 긴급 방어막 8개월 장착 (-100만, 폭락 피해 반감)',
+          cls: 'gbtn--cyan',
+          run: (s) => {
+            s.cash = Math.max(0, s.cash - 100);
+            s.shieldMonths = Math.max(s.shieldMonths, 8);
+            sfx.skill();
+            return '🛡️ 8개월 폭락 방어막 가동! 다가올 쇼크에 대비했습니다.';
+          }
+        },
+        {
+          label: '💰 공포에 살 준비! 비상금 대출 +1,500만 확보',
+          cls: 'gbtn--purple',
+          run: (s) => {
+            s.cash += 1500;
+            s.debt += 1500;
+            sfx.buy();
+            return '💵 총알 +1,500만 장전 완료! 폭락장 저점 매수를 노리세요.';
+          }
+        }
+      ]
+    },
+    {
+      m: 73,
+      title: '📈 2022 금리 폭등기! 본업 풀야근 제안',
+      desc: '시장이 흔들리는 가운데 회사에서 특별 프로젝트 야근 수당 +2,000만 원을 제안했습니다.',
+      choices: [
+        {
+          label: '💼 영혼을 갈아 야근한다 (+2,000만 현금 / 멘탈 -22)',
+          cls: 'gbtn--gold',
+          run: (s) => {
+            s.cash += 2000;
+            s.hp = Math.max(0, s.hp - 22);
+            sfx.sell();
+            spawnCoins(18);
+            return '💸 야근 수당 +2,000만 입금! 대신 멘탈이 -22 깎였습니다.';
+          }
+        },
+        {
+          label: '🏝️ 워라밸 사수 & 리프레시 휴가 (멘탈 +30)',
+          cls: 'gbtn--green',
+          run: (s) => {
+            s.hp = Math.min(100, s.hp + 30);
+            sfx.skill();
+            return '☕ 푹 쉬고 멘탈 +30 회복! 멘탈이 곧 생존입니다.';
+          }
+        }
+      ]
+    },
+    {
+      m: 98,
+      title: '🤖 2024 AI 혁명! 막판 승부수',
+      desc: '마지막 2년! AI 반도체와 비트코인 ETF로 시장이 뜨겁습니다. 어떻게 승부를 볼까요?',
+      choices: [
+        {
+          label: '🚀 야수의 심장! 나스닥 + 비트코인 보너스 각 3주 매수 (-300만)',
+          cls: 'gbtn--gold',
+          run: (s) => {
+            const cost = Math.min(s.cash, 300);
+            s.cash -= cost;
+            s.assets.nasdaq.qty += 3;
+            s.assets.btc.qty += 3;
+            sfx.bull();
+            spawnCoins(24);
+            return '🔥 AI·코인 부스터 발동! 나스닥 3주 + 비트코인 3주 획득!';
+          }
+        },
+        {
+          label: '🏦 대출 이자 감면 협상 (대출 30% 탕감 & 멘탈 +15)',
+          cls: 'gbtn--cyan',
+          run: (s) => {
+            const cut = Math.round(s.debt * 0.3);
+            s.debt -= cut;
+            s.hp = Math.min(100, s.hp + 15);
+            sfx.skill();
+            return cut > 0 ? `🏦 대출 ${fmtMan(cut)} 감면 성공! 멘탈 +15` : '🧘 무대출 클린 상태! 멘탈 +15 회복';
+          }
+        }
+      ]
+    }
+  ];
 
-  function sfx(freq, dur = 0.08, type = 'triangle', vol = 0.1) {
-    if (!soundOn) return;
-    try {
-      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur + 0.01);
-    } catch {}
+  // ---------- Game State ----------
+  const state = {
+    started: false,
+    paused: false,
+    ended: false,
+    speed: 1,         // 1, 2, 3
+    month: 0,         // 0..120
+    cash: START_CASH,
+    debt: 0,
+    hp: 100,
+    combo: 0,
+    maxCombo: 0,
+    houseTier: 0,
+    shieldMonths: 0,
+    insiderCd: 0,
+    mood: 'idle',     // 'idle' | 'bull' | 'bear'
+    moodTimer: 0,
+    flashAlpha: 0,
+    flashColor: '#fbbf24',
+    lastNet: START_CASH,
+    assets: {},
+    triggeredEvents: new Set(),
+    triggeredDilemmas: new Set()
+  };
+
+  function initAssets() {
+    state.assets = {};
+    for (const def of ASSET_DEFS) {
+      const hist = [];
+      let p = def.start;
+      for (let i = 0; i < 16; i++) {
+        p = Math.max(2, p * (1 + (Math.random() - 0.5) * 0.03));
+        hist.push(p);
+      }
+      hist[hist.length - 1] = def.start;
+      state.assets[def.id] = {
+        ...def,
+        price: def.start,
+        prevPrice: def.start,
+        chg: 0,
+        qty: 0,
+        costBasis: 0,
+        history: hist
+      };
+    }
   }
 
-  function floatText(text, color = '#e03131') {
+  function resetGame() {
+    state.started = true;
+    state.paused = false;
+    state.ended = false;
+    state.speed = 1;
+    state.month = 0;
+    state.cash = START_CASH;
+    state.debt = 0;
+    state.hp = 100;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.houseTier = 0;
+    state.shieldMonths = 0;
+    state.insiderCd = 0;
+    state.mood = 'idle';
+    state.moodTimer = 0;
+    state.flashAlpha = 0;
+    state.lastNet = START_CASH;
+    state.triggeredEvents.clear();
+    state.triggeredDilemmas.clear();
+    particles.length = 0;
+    rainDrops.length = 0;
+    initAssets();
+    buildMarketCards();
+    setBreaking('neutral', '2016년 새해! 1,000만 원으로 신림동 고시원 탈출을 시작하세요!');
+    $('start-overlay').hidden = true;
+    $('dilemma-overlay').hidden = true;
+    $('end-overlay').hidden = true;
+    $('btn-pause').textContent = '⏸';
+    $('btn-spd').textContent = '1×';
+    renderHUD();
+    renderMarketCards();
+    sfx.bull();
+    spawnCoins(14);
+  }
+
+  // ---------- Helpers ----------
+  function fmtMan(val) {
+    const sign = val < 0 ? '-' : '';
+    const v = Math.abs(Math.round(val));
+    if (v >= 10000) {
+      const eok = Math.floor(v / 10000);
+      const rem = v % 10000;
+      return rem > 0 ? `${sign}${eok}억 ${rem.toLocaleString()}만` : `${sign}${eok}억`;
+    }
+    return `${sign}${v.toLocaleString()}만`;
+  }
+  function fmtDate(m) {
+    const y = 2016 + Math.floor(m / 12);
+    const mo = (m % 12) + 1;
+    return `${y}.${String(mo).padStart(2, '0')}`;
+  }
+  function calcNetWorth() {
+    let holdings = 0;
+    for (const id in state.assets) {
+      holdings += state.assets[id].qty * state.assets[id].price;
+    }
+    return state.cash + holdings - state.debt;
+  }
+  function getHouse(net) {
+    let h = HOUSES[0];
+    for (const item of HOUSES) {
+      if (net >= item.min) h = item;
+    }
+    return h;
+  }
+
+  // ---------- Visual FX (Toast, Floating Text, Screen Shake) ----------
+  function showToast(msg) {
+    const box = $('toast-box');
     const el = document.createElement('div');
-    el.className = 'float-txt'; el.textContent = text; el.style.color = color;
-    el.style.left = `${45 + Math.random() * 14}%`; el.style.top = `${26 + Math.random() * 12}%`;
-    document.getElementById('fx-layer').appendChild(el);
-    setTimeout(() => el.remove(), 1100);
+    el.className = 'toast';
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 250ms ease';
+      setTimeout(() => el.remove(), 260);
+    }, 2600);
   }
 
-  function toast(msg) {
-    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-    document.getElementById('toast-box').appendChild(t);
-    setTimeout(() => t.remove(), 2800);
+  function floatText(msg, color = '#fbbf24', x = window.innerWidth * 0.5, y = 180) {
+    const el = document.createElement('div');
+    el.className = 'float-txt';
+    el.textContent = msg;
+    el.style.color = color;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    $('fx-layer').appendChild(el);
+    setTimeout(() => el.remove(), 1020);
   }
 
-  function unlockAch(id) {
-    if (state.achs.has(id)) return;
-    state.achs.add(id);
-    const a = ACHS.find((x) => x.id === id);
-    if (a) { toast(`🏆 업적 해금: ${a.label}`); sfx(880, 0.14); }
+  function shakeScreen() {
+    const root = $('game-root');
+    root.classList.remove('shake');
+    void root.offsetWidth;
+    root.classList.add('shake');
   }
 
-  function fmtWon(n) {
-    const abs = Math.abs(n), sign = n < 0 ? '-' : '';
-    if (abs >= 1e8) return `${sign}${(abs / 1e8).toFixed(2)}억 원`;
-    if (abs >= 1e4) return `${sign}${Math.round(abs / 1e4).toLocaleString('ko-KR')}만 원`;
-    return `${sign}${Math.round(abs).toLocaleString('ko-KR')}원`;
+  function setBreaking(mode, text) {
+    const bar = $('breaking-bar');
+    bar.classList.remove('bull', 'bear');
+    if (mode === 'bull') bar.classList.add('bull');
+    if (mode === 'bear') bar.classList.add('bear');
+    $('breaking-txt').textContent = text;
   }
 
-  function initGame() {
-    const prices = {}, prevPrices = {}, holdings = {}, costBasis = {}, hist = {};
-    ASSETS_DEF.forEach((a) => { prices[a.id] = a.start; prevPrices[a.id] = a.start; holdings[a.id] = 0; costBasis[a.id] = 0; hist[a.id] = [a.start]; });
-    state = {
-      turn: 0, cash: 10000000, debt: 0, hp: 100, combo: 0,
-      salary: 1500000, totalIn: 10000000,
-      prices, prevPrices, holdings, costBasis, hist,
-      netHist: [10000000], benchHist: [10000000], peakNet: 10000000, maxDD: 0,
-      angelInvested: false, dilemmaDone: false,
-      insiderCD: 0, insiderHint: '', hedgeOn: false,
-      achs: new Set(), logs: []
-    };
-    document.getElementById('modal-bg').hidden = true;
-    addLog('2016 Q1', '종잣돈 1,000만 원 · 멘탈 100으로 생존 RPG 시작!');
-    render();
-  }
-
-  function investedValue() { return ASSETS_DEF.reduce((s, a) => s + state.holdings[a.id] * state.prices[a.id], 0); }
-  function netWorth() { return state.cash + investedValue() - state.debt; }
-  function addLog(tag, text) { state.logs.unshift({ tag, text }); if (state.logs.length > 12) state.logs.pop(); }
-
-  function trade(id, side, frac) {
-    const p = state.prices[id];
-    if (side === 'buy') {
-      const spend = Math.floor(state.cash * frac);
-      if (spend < 10000) return;
-      state.cash -= spend; state.holdings[id] += spend / p; state.costBasis[id] += spend;
-      if (id === 'btc' && frac === 1 && spend >= 5000000) unlockAch('beast');
-      sfx(640, 0.05);
-    } else {
-      const qty = state.holdings[id] * frac;
-      if (qty * p < 1000) return;
-      state.holdings[id] -= qty; state.costBasis[id] *= (1 - frac);
-      if (state.holdings[id] < 1e-6) { state.holdings[id] = 0; state.costBasis[id] = 0; }
-      state.cash += qty * p;
-      sfx(440, 0.05);
-    }
-    render();
-  }
-
-  function nextQuarter() {
-    if (state.turn >= EVENTS.length - 1) { finishGame(false); return; }
-    const prevNW = netWorth();
-    state.turn++;
-    const ev = EVENTS[state.turn];
-    state.salary = 1500000 + Math.floor(state.turn / 4) * 200000;
-    const interest = Math.round(state.debt * (ev.rate / 100 / 4));
-    state.cash += state.salary - interest;
-    state.totalIn += state.salary;
-    state.dilemmaDone = false;
-    if (state.insiderCD > 0) state.insiderCD--;
-    state.insiderHint = '';
-
-    let bigCrash = false, shielded = false;
-    ASSETS_DEF.forEach((a) => {
-      state.prevPrices[a.id] = state.prices[a.id];
-      const d = ev.drift[a.id] || 0;
-      const noise = (Math.random() - 0.5) * a.vol * 0.85;
-      let chg = d + noise;
-      if (state.hedgeOn && chg < 0 && state.holdings[a.id] > 0) { chg *= 0.5; shielded = true; }
-      const mult = Math.max(0.28, 1 + chg);
-      if (mult < 0.82 && state.holdings[a.id] * state.prices[a.id] > 1000000) bigCrash = true;
-      state.prices[a.id] = Math.round(state.prices[a.id] * mult);
-      state.hist[a.id].push(state.prices[a.id]);
-    });
-    if (shielded) unlockAch('shield');
-    state.hedgeOn = false;
-
-    const nw = netWorth();
-    const diff = nw - prevNW - state.salary;
-    if (diff >= 0) {
-      state.combo++;
-      state.hp = Math.min(100, state.hp + (diff > prevNW * 0.12 ? 6 : 2));
-      if (diff >= 1000000) floatText(`+${fmtWon(diff)}`, '#e03131');
-      if (state.combo >= 4) unlockAch('combo');
-    } else {
-      state.combo = 0;
-      const lossRatio = Math.abs(diff) / Math.max(1, prevNW);
-      const dmg = Math.min(35, Math.round(lossRatio * 95));
-      state.hp = Math.max(0, state.hp - dmg);
-      if (Math.abs(diff) >= 1000000) floatText(`${fmtWon(diff)} (멘탈 -${dmg})`, '#1c64f2');
-    }
-
-    if (bigCrash) {
-      const root = document.getElementById('game-root');
-      root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
-      sfx(145, 0.25, 'sawtooth', 0.14);
-    } else sfx(520 + Math.min(400, state.combo * 55), 0.08);
-
-    state.netHist.push(nw);
-    state.benchHist.push(state.benchHist[state.benchHist.length - 1] * 1.008 + state.salary);
-    if (nw > state.peakNet) state.peakNet = nw;
-    const dd = (state.peakNet - nw) / Math.max(1, state.peakNet);
-    if (dd > state.maxDD) state.maxDD = dd;
-
-    if (nw >= 1e8) unlockAch('100m');
-    if (nw >= 3e8) unlockAch('300m');
-
-    addLog(ev.q, `${ev.title}${interest > 0 ? ` (이자 -${fmtWon(interest)})` : ''}`);
-    render();
-
-    if (nw <= 0) { finishGame('💀 마진콜 강제 청산 (파산)', '과도한 영끌 대출과 폭락장이 겹쳐 순자산이 0원 이하로 추락했습니다!'); return; }
-    if (state.hp <= 0) { finishGame('💔 멘탈 붕괴 · 강제 은퇴', '극심한 계좌 손실을 버티지 못하고 투자 시장에서 강제 퇴장당했습니다.'); return; }
-  }
-
-  function drawMainChart() {
-    const cv = document.getElementById('net-chart'), ctx = cv.getContext('2d');
-    const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
-    const arr = state.netHist, bench = state.benchHist;
-    const maxV = Math.max(...arr, ...bench, 15000000) * 1.08, minV = Math.min(...arr, ...bench, 0) * 0.92;
-    const span = Math.max(1, maxV - minV);
-    const xOf = (i) => 8 + (i / Math.max(1, arr.length - 1)) * (W - 16);
-    const yOf = (v) => H - 8 - ((v - minV) / span) * (H - 16);
-    ctx.strokeStyle = 'rgba(130,138,156,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
-    ctx.beginPath(); bench.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v))); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = arr[arr.length - 1] >= bench[bench.length - 1] ? '#e03131' : '#1c64f2'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); arr.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v))); ctx.stroke();
-  }
-
-  function drawSpark(canvas, data, isUp) {
-    const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height; ctx.clearRect(0, 0, W, H);
-    const min = Math.min(...data), max = Math.max(...data), span = Math.max(1, max - min);
-    ctx.strokeStyle = isUp ? '#e03131' : '#1c64f2'; ctx.lineWidth = 2; ctx.beginPath();
-    data.forEach((v, i) => { const x = (i / Math.max(1, data.length - 1)) * W, y = H - 3 - ((v - min) / span) * (H - 6); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
-    ctx.stroke();
-  }
-
-  function render() {
-    const ev = EVENTS[state.turn], nw = netWorth(), inv = investedValue();
-    const roi = ((nw - state.totalIn) / state.totalIn) * 100;
-    document.getElementById('turn-pill').textContent = `${ev.q} (${state.turn + 1}/40)`;
-    document.getElementById('tl-fill').style.width = `${((state.turn + 1) / EVENTS.length) * 100}%`;
-    document.getElementById('net-worth').textContent = fmtWon(nw);
-    const pctEl = document.getElementById('net-pct');
-    pctEl.textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
-    pctEl.className = 'net-pct mono ' + (roi > 0.1 ? 'is-up' : roi < -0.1 ? 'is-down' : '');
-    document.getElementById('cash-val').textContent = fmtWon(state.cash);
-    document.getElementById('inv-val').textContent = fmtWon(inv);
-    document.getElementById('debt-val').textContent = fmtWon(state.debt);
-    document.getElementById('rate-lbl').textContent = `금리 ${ev.rate}%`;
-    document.getElementById('sal-val').textContent = `분기 급여 +${Math.round(state.salary / 1e4)}만`;
-    document.getElementById('max-dd').textContent = `MDD -${(state.maxDD * 100).toFixed(1)}%`;
-
-    document.getElementById('hp-txt').textContent = `${state.hp} / 100`;
-    const hpFill = document.getElementById('hp-fill');
-    hpFill.style.width = `${state.hp}%`; hpFill.classList.toggle('low', state.hp <= 30);
-
-    const cb = document.getElementById('combo-badge');
-    cb.hidden = state.combo < 2;
-    cb.textContent = state.combo >= 4 ? `🔥 ${state.combo} COMBO FEVER!` : `🔥 ${state.combo} COMBO`;
-
-    // Skills UI
-    const skIn = document.getElementById('sk-insider');
-    skIn.disabled = state.insiderCD > 0 || state.turn >= EVENTS.length - 1;
-    document.getElementById('sk-insider-sub').textContent = state.insiderCD > 0 ? `쿨타임 ${state.insiderCD}분기 남음` : '다음 분기 급등/폭락 힌트';
-    const skHd = document.getElementById('sk-hedge');
-    skHd.classList.toggle('is-active', state.hedgeOn);
-    skHd.disabled = state.hedgeOn || state.cash < 1000000;
-    document.getElementById('sk-hedge-sub').textContent = state.hedgeOn ? '✅ 이번 분기 방어막 발동 중' : '하락 50% 방어 (-100만)';
-    document.getElementById('sk-rest').disabled = state.hp >= 100 || state.cash < 1500000;
-
-    // News
-    const nc = document.getElementById('news-card'); nc.classList.toggle('is-bear', !!ev.bear);
-    document.getElementById('news-tag').textContent = `속보 · ${ev.q}`;
-    document.getElementById('news-mood').textContent = `시장: ${ev.mood}`;
-    document.getElementById('news-title').textContent = ev.title;
-    document.getElementById('news-desc').textContent = ev.desc;
-    document.getElementById('btn-next').textContent = state.turn === EVENTS.length - 1 ? '🏆 2026 최종 성적표 보기' : '다음 분기 진행 →';
-
-    const hintEl = document.getElementById('insider-hint');
-    hintEl.hidden = !state.insiderHint; hintEl.textContent = state.insiderHint;
-
-    const dilBox = document.getElementById('dilemma');
-    if (ev.dilemma && !state.dilemmaDone) {
-      dilBox.hidden = false; document.getElementById('dil-q').textContent = ev.dilemma.q;
-      const btns = document.getElementById('dil-btns'); btns.innerHTML = '';
-      ev.dilemma.opts.forEach((opt) => {
-        const b = document.createElement('button'); b.className = 'dil-btn'; b.textContent = opt.label;
-        b.onclick = () => { const msg = opt.fn(state); state.dilemmaDone = true; addLog('선택', msg); toast(msg); sfx(760, 0.12); render(); };
-        btns.appendChild(b);
-      });
-    } else dilBox.hidden = true;
-
-    const grid = document.getElementById('assets-grid'); grid.innerHTML = '';
-    ASSETS_DEF.forEach((a) => {
-      const p = state.prices[a.id], pp = state.prevPrices[a.id], chg = ((p - pp) / pp) * 100;
-      const val = state.holdings[a.id] * p;
-      const pnl = state.costBasis[a.id] > 0 ? ((val - state.costBasis[a.id]) / state.costBasis[a.id]) * 100 : 0;
-      const card = document.createElement('div'); card.className = 'asset';
+  // ---------- Market Cards DOM ----------
+  function buildMarketCards() {
+    const deck = $('market-deck');
+    deck.innerHTML = '';
+    for (const def of ASSET_DEFS) {
+      const card = document.createElement('article');
+      card.className = 'acard';
+      card.id = `card-${def.id}`;
       card.innerHTML = `
-        <div class="asset__top">
-          <div><div class="asset__name">${a.name}</div><div class="asset__sub">${a.sub}</div></div>
-          <div class="asset__price-box mono">
-            <span class="asset__price">${p.toLocaleString('ko-KR')}원</span>
-            <span class="asset__chg ${chg >= 0 ? 'up' : 'down'}">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(1)}%</span>
+        <div class="acard__top">
+          <span class="acard__name">${def.name}</span>
+          <div>
+            <span class="acard__price mono" id="pr-${def.id}"></span>
+            <span class="acard__chg mono" id="ch-${def.id}">0.0%</span>
           </div>
         </div>
-        <canvas class="spark" width="240" height="34"></canvas>
-        <div class="asset__hold mono">
-          <span>보유 <strong>${fmtWon(val)}</strong></span>
-          <span style="color:${pnl >= 0 ? 'var(--up)' : 'var(--down)'}">${val > 1000 ? (pnl >= 0 ? '+' : '') + pnl.toFixed(1) + '%' : '-'}</span>
+        <canvas class="spark" id="sp-${def.id}" width="220" height="44"></canvas>
+        <div class="acard__hold mono">
+          <span id="hd-${def.id}">보유 0주</span>
+          <strong id="pn-${def.id}">-</strong>
         </div>
-        <div class="trade-row">
-          <button class="t-btn buy" data-a="${a.id}" data-s="buy" data-f="0.25">25% 매수</button>
-          <button class="t-btn buy" data-a="${a.id}" data-s="buy" data-f="1">풀매수</button>
-          <button class="t-btn sell" data-a="${a.id}" data-s="sell" data-f="0.5">50% 매도</button>
-          <button class="t-btn sell" data-a="${a.id}" data-s="sell" data-f="1">전량매도</button>
-        </div>`;
-      grid.appendChild(card);
-      drawSpark(card.querySelector('.spark'), state.hist[a.id], chg >= 0);
-    });
-    grid.querySelectorAll('.t-btn').forEach((b) => { b.onclick = () => trade(b.dataset.a, b.dataset.s, parseFloat(b.dataset.f)); });
-
-    const achRow = document.getElementById('ach-row'); achRow.innerHTML = '';
-    ACHS.forEach((a) => {
-      const s = document.createElement('span');
-      s.className = 'ach-pill' + (state.achs.has(a.id) ? ' unlocked' : '');
-      s.textContent = a.label; achRow.appendChild(s);
-    });
-
-    const logUl = document.getElementById('log-list'); logUl.innerHTML = '';
-    state.logs.forEach((l) => {
-      const li = document.createElement('li');
-      li.innerHTML = `<span>${l.text}</span><span class="mono" style="color:var(--ink-3);white-space:nowrap">${l.tag}</span>`;
-      logUl.appendChild(li);
-    });
-    drawMainChart();
-  }
-
-  function finishGame(failTitle, failSub) {
-    const nw = netWorth(), bench = state.benchHist[state.benchHist.length - 1];
-    const roi = ((nw - state.totalIn) / state.totalIn) * 100;
-    let title = failTitle, sub = failSub;
-    document.getElementById('res-kicker').textContent = failTitle ? `GAME OVER · ${EVENTS[state.turn].q}` : '2026 Q4 · 10년 생존 완주!';
-    if (!title) {
-      if (nw >= 5e8) { title = '👑 여의도의 전설 · 한국판 워렌 버핏'; sub = '1,000만 원으로 5억 이상! 역사의 변곡점을 완벽하게 지배했습니다.'; }
-      else if (nw >= 2.5e8) { title = '🏢 강남 꼬마빌딩 예비 건물주'; sub = '폭락장을 이겨내고 상위 1% 자산가 반열에 올랐습니다.'; }
-      else if (nw >= 1.3e8) { title = '🔥 야수의 심장 슈퍼개미'; sub = '금리 쇼크와 코인 빙하기를 뚫고 복리 수익을 달성했습니다.'; }
-      else if (nw >= 8e7) { title = '💼 탄탄한 중산층 투자자'; sub = '꾸준한 분산 투자로 10년 생존에 성공했습니다.'; }
-      else { title = '🌊 한강뷰 대신 한강 산책러'; sub = '살아남긴 했지만 인플레이션에 아쉬운 성적! 다시 도전해 보세요.'; }
+        <div class="acard__btns">
+          <button class="tbtn tbtn--buy" data-act="buy" data-id="${def.id}" type="button">🔥 매수</button>
+          <button class="tbtn tbtn--sell" data-act="sell" data-id="${def.id}" type="button">💧 전량매도</button>
+        </div>
+      `;
+      deck.appendChild(card);
     }
-    document.getElementById('res-title').textContent = title;
-    document.getElementById('res-sub').textContent = sub;
-    document.getElementById('r-net').textContent = fmtWon(nw);
-    document.getElementById('r-roi').textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
-    document.getElementById('r-alpha').textContent = `${nw >= bench ? '+' : ''}${fmtWon(nw - bench)}`;
-    document.getElementById('r-ach').textContent = `${state.achs.size} / ${ACHS.length}`;
-    document.getElementById('modal-bg').hidden = false;
-    if (failTitle) sfx(120, 0.4, 'sawtooth', 0.14);
-    else { sfx(523, 0.12); setTimeout(() => sfx(659, 0.12), 110); setTimeout(() => sfx(784, 0.25), 220); }
+
+    deck.onclick = (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn || !state.started || state.ended) return;
+      const id = btn.dataset.id;
+      const rect = btn.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top;
+      if (btn.dataset.act === 'buy') buyAsset(id, cx, cy);
+      else sellAsset(id, cx, cy);
+    };
   }
 
-  // Skills & Loan handlers
-  document.getElementById('sk-insider').onclick = () => {
-    if (state.insiderCD > 0 || state.turn >= EVENTS.length - 1) return;
-    const nxt = EVENTS[state.turn + 1];
-    let bestA = ASSETS_DEF[0], worstA = ASSETS_DEF[0];
-    ASSETS_DEF.forEach((a) => {
-      if ((nxt.drift[a.id] || 0) > (nxt.drift[bestA.id] || 0)) bestA = a;
-      if ((nxt.drift[a.id] || 0) < (nxt.drift[worstA.id] || 0)) worstA = a;
+  function buyAsset(id, cx, cy) {
+    const a = state.assets[id];
+    if (state.cash < a.price) {
+      showToast('💵 현금이 부족합니다! 대출하거나 다른 자산을 매도하세요.');
+      sfx.crash();
+      return;
+    }
+    // Spend ~50% of cash per tap (or all remaining cash if < 2x price or small)
+    const budget = state.cash <= a.price * 2.5 ? state.cash : state.cash * 0.5;
+    const qty = Math.max(1, Math.floor(budget / a.price));
+    const cost = qty * a.price;
+    if (cost > state.cash) return;
+    state.cash -= cost;
+    a.qty += qty;
+    a.costBasis += cost;
+    sfx.buy();
+    floatText(`+${qty}주 매수`, '#ff6b81', cx, cy);
+    renderHUD();
+    renderMarketCards();
+  }
+
+  function sellAsset(id, cx, cy) {
+    const a = state.assets[id];
+    if (a.qty <= 0) {
+      showToast(`${a.name} 보유 수량이 없습니다.`);
+      return;
+    }
+    const proceeds = a.qty * a.price;
+    const profit = proceeds - a.costBasis;
+    state.cash += proceeds;
+    a.qty = 0;
+    a.costBasis = 0;
+    sfx.sell();
+    if (profit >= 0) {
+      spawnCoins(Math.min(24, 6 + Math.floor(profit / 150)));
+      floatText(`+${fmtMan(profit)} 익절!`, '#fbbf24', cx, cy);
+    } else {
+      floatText(`${fmtMan(profit)} 손절`, '#60a5fa', cx, cy);
+    }
+    renderHUD();
+    renderMarketCards();
+  }
+
+  function renderSparkline(a) {
+    const cv = $(`sp-${a.id}`);
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const hist = a.history;
+    if (hist.length < 2) return;
+    let min = Infinity, max = -Infinity;
+    for (const v of hist) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    const span = Math.max(0.01, max - min);
+    const pad = 5;
+
+    ctx.beginPath();
+    hist.forEach((v, i) => {
+      const x = (i / (hist.length - 1)) * w;
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     });
-    state.insiderCD = 4;
-    state.insiderHint = `🔮 여의도 찌라시 (${nxt.q}): [${bestA.name}] 강한 매수세 포착! 반면 [${worstA.name}] 변동성 주의!`;
-    sfx(880, 0.12); render();
-  };
-  document.getElementById('sk-hedge').onclick = () => {
-    if (state.hedgeOn || state.cash < 1000000) return;
-    state.cash -= 1000000; state.hedgeOn = true; toast('🛡️ 풋옵션 방어막 발동! 다음 분기 하락 손실 50% 방어');
-    sfx(680, 0.1); render();
-  };
-  document.getElementById('sk-rest').onclick = () => {
-    if (state.hp >= 100 || state.cash < 1500000) return;
-    state.cash -= 1500000; state.hp = Math.min(100, state.hp + 25);
-    floatText('❤️ 멘탈 +25', '#0d9488'); sfx(740, 0.12); render();
-  };
-  document.getElementById('btn-borrow').onclick = () => {
-    const limit = Math.max(10000000, netWorth());
-    if (state.debt + 10000000 > limit) { toast('🏦 대출 한도 초과! (최대 순자산 100%까지)'); return; }
-    state.debt += 10000000; state.cash += 10000000; unlockAch('loan');
-    floatText('+1,000만 영끌!', '#d97706'); sfx(580, 0.08); render();
-  };
-  document.getElementById('btn-repay').onclick = () => {
-    if (state.debt <= 0) return;
-    const pay = Math.min(state.debt, state.cash);
-    if (pay < 10000) { toast('상환할 현금이 부족합니다.'); return; }
-    state.debt -= pay; state.cash -= pay; toast(`💸 대출 ${fmtWon(pay)} 상환 완료!`); sfx(500, 0.08); render();
-  };
+    const up = a.chg >= 0;
+    ctx.strokeStyle = up ? '#ff5e78' : '#60a5fa';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
 
-  document.getElementById('btn-png').onclick = () => {
-    const c = document.createElement('canvas'); c.width = 960; c.height = 540;
-    const x = c.getContext('2d');
-    x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, 960, 540);
-    x.fillStyle = '#ffffff'; x.strokeStyle = '#c8c1b3'; x.lineWidth = 3;
-    x.beginPath(); x.roundRect(44, 44, 872, 452, 26); x.fill(); x.stroke();
-    x.fillStyle = '#e03131'; x.font = '700 22px "IBM Plex Mono",monospace'; x.fillText('2016 -> 2026 한국 투자 생존기 RPG · 최종 성적표', 84, 112);
-    x.fillStyle = '#12141a'; x.font = '900 42px "Noto Sans KR",sans-serif'; x.fillText(document.getElementById('res-title').textContent, 84, 184);
-    x.fillStyle = '#4b5263'; x.font = '500 21px "Noto Sans KR",sans-serif'; x.fillText(document.getElementById('res-sub').textContent, 84, 232);
-    x.fillStyle = '#12141a'; x.font = '900 52px "IBM Plex Mono",monospace'; x.fillText(`최종 순자산 ${document.getElementById('r-net').textContent}`, 84, 342);
-    x.fillStyle = '#1c64f2'; x.font = '700 25px "IBM Plex Mono",monospace';
-    x.fillText(`수익률 ${document.getElementById('r-roi').textContent}  |  예금 대비 ${document.getElementById('r-alpha').textContent}  |  업적 ${document.getElementById('r-ach').textContent}`, 84, 412);
-    const a = document.createElement('a'); a.download = 'invest-2016-rpg-report.png'; a.href = c.toDataURL('image/png'); a.click();
-  };
+    // Fill area
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, up ? 'rgba(255,71,87,0.32)' : 'rgba(59,130,246,0.32)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
 
-  document.getElementById('btn-next').onclick = nextQuarter;
-  document.getElementById('btn-sell-all').onclick = () => { ASSETS_DEF.forEach((a) => trade(a.id, 'sell', 1)); };
-  document.getElementById('btn-retry').onclick = initGame;
-  document.getElementById('btn-sound').onclick = (e) => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? '🔊' : '🔇'; };
-  document.getElementById('btn-theme').onclick = (e) => {
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    if (dark) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = '🌙'; }
-    else { document.documentElement.setAttribute('data-theme', 'dark'); e.currentTarget.textContent = '☀️'; }
-  };
+  function renderMarketCards() {
+    for (const def of ASSET_DEFS) {
+      const a = state.assets[def.id];
+      const card = $(`card-${def.id}`);
+      if (!card) continue;
+      card.classList.toggle('up', a.chg > 0.005);
+      card.classList.toggle('down', a.chg < -0.005);
 
-  initGame();
+      $(`pr-${def.id}`).textContent = `${fmtMan(a.price)}원`;
+      const chEl = $(`ch-${def.id}`);
+      const pct = (a.chg * 100).toFixed(1);
+      chEl.textContent = `${a.chg >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
+      chEl.className = `acard__chg mono ${a.chg >= 0 ? 'up' : 'down'}`;
+
+      const hdEl = $(`hd-${def.id}`);
+      const pnEl = $(`pn-${def.id}`);
+      if (a.qty > 0) {
+        const val = a.qty * a.price;
+        const pnlPct = a.costBasis > 0 ? ((val - a.costBasis) / a.costBasis) * 100 : 0;
+        hdEl.textContent = `보유 ${a.qty}주 (${fmtMan(val)})`;
+        pnEl.textContent = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%`;
+        pnEl.style.color = pnlPct >= 0 ? '#ff6b81' : '#60a5fa';
+      } else {
+        hdEl.textContent = '보유 0주';
+        pnEl.textContent = '-';
+        pnEl.style.color = '#94a3b8';
+      }
+      renderSparkline(a);
+    }
+  }
+
+  function renderHUD() {
+    const net = calcNetWorth();
+    const roi = ((net - START_CASH) / START_CASH) * 100;
+    const house = getHouse(net);
+
+    $('hud-date').textContent = fmtDate(state.month);
+    $('hud-house').textContent = house.name;
+
+    const hpClamped = Math.max(0, Math.min(100, Math.round(state.hp)));
+    $('hp-fill').style.width = `${hpClamped}%`;
+    $('hp-num').textContent = hpClamped;
+
+    $('net-worth').textContent = `${fmtMan(net)} 원`;
+    const roiEl = $('net-roi');
+    roiEl.textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+    roiEl.className = `net-roi mono ${roi >= 0 ? 'up' : 'down'}`;
+
+    $('cash-val').textContent = fmtMan(state.cash);
+    $('debt-val').textContent = state.debt > 0 ? `${fmtMan(state.debt)}` : '0원';
+
+    const comboEl = $('combo-pill');
+    if (state.combo >= 2) {
+      comboEl.hidden = false;
+      comboEl.textContent = state.combo >= 4 ? `🔥 FEVER ×${state.combo}!` : `🔥 ${state.combo} COMBO!`;
+    } else {
+      comboEl.hidden = true;
+    }
+
+    // Skill buttons status
+    $('cd-in').textContent = state.insiderCd > 0 ? `${state.insiderCd}개월` : 'READY';
+    $('sk-insider').disabled = state.insiderCd > 0 || !state.started || state.ended;
+    const hedgeBtn = $('sk-hedge');
+    hedgeBtn.innerHTML = state.shieldMonths > 0
+      ? `🛡️ 방어중 <small>${state.shieldMonths}개월</small>`
+      : `🛡️ 방어막 <small>-100만</small>`;
+    $('btn-repay').disabled = state.debt <= 0 || state.cash <= 0;
+  }
+
+  // ---------- Monthly Simulation Tick ----------
+  function stepMonth() {
+    if (!state.started || state.paused || state.ended) return;
+
+    state.month += 1;
+    if (state.insiderCd > 0) state.insiderCd -= 1;
+    if (state.shieldMonths > 0) state.shieldMonths -= 1;
+
+    // 1. Monthly salary & loan interest
+    const yearIdx = Math.min(9, Math.floor((state.month - 1) / 12));
+    const salary = yearIdx < 3 ? 60 : yearIdx < 6 ? 80 : 100;
+    state.cash += salary;
+
+    const rate = (yearIdx === 6 || yearIdx === 7) ? 0.011 : 0.006; // 2022~2023 high interest
+    if (state.debt > 0) {
+      const interest = Math.round(state.debt * rate);
+      state.cash -= interest;
+      if (state.cash < 0) {
+        state.debt += Math.abs(state.cash);
+        state.cash = 0;
+      }
+    }
+
+    // 2. Check historical breaking event
+    const ev = EVENTS.find((e) => e.m === state.month && !state.triggeredEvents.has(e.m));
+    if (ev) {
+      state.triggeredEvents.add(ev.m);
+      setBreaking(ev.type, ev.text);
+      if (ev.type === 'bull') {
+        sfx.bull();
+        state.mood = 'bull';
+        state.moodTimer = 140;
+        spawnCoins(20);
+      } else {
+        sfx.crash();
+        shakeScreen();
+        state.mood = 'bear';
+        state.moodTimer = 160;
+        spawnRain(32);
+      }
+    }
+
+    // 3. Update asset prices
+    for (const def of ASSET_DEFS) {
+      const a = state.assets[def.id];
+      a.prevPrice = a.price;
+      const drift = YEAR_DRIFT[def.id][yearIdx] || 0.005;
+      const noise = (Math.random() + Math.random() - 1) * def.vol; // triangular noise
+      let chg = drift + noise;
+      if (ev && ev.fx[def.id]) chg += ev.fx[def.id];
+
+      // Crash shield halves losses
+      if (state.shieldMonths > 0 && chg < 0) chg *= 0.45;
+
+      // Clamp single-month move
+      chg = Math.max(-0.48, Math.min(0.68, chg));
+      a.price = Math.max(2, Math.round(a.price * (1 + chg) * 10) / 10);
+      a.chg = (a.price - a.prevPrice) / a.prevPrice;
+      a.history.push(a.price);
+      if (a.history.length > 24) a.history.shift();
+    }
+
+    // 4. Evaluate net worth delta, combo, mental HP, house tier
+    const net = calcNetWorth();
+    const diff = net - state.lastNet;
+    const diffPct = state.lastNet > 0 ? diff / state.lastNet : 0;
+    state.lastNet = net;
+
+    if (diffPct >= 0.03) {
+      state.combo += 1;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      state.hp = Math.min(100, state.hp + 2);
+      if (diffPct >= 0.09) {
+        state.mood = 'bull';
+        state.moodTimer = Math.max(state.moodTimer, 90);
+        spawnCoins(12);
+      }
+    } else if (diffPct <= -0.05) {
+      state.combo = 0;
+      const hpLoss = state.shieldMonths > 0 ? 2 : Math.min(18, Math.round(Math.abs(diffPct) * 85));
+      state.hp = Math.max(0, state.hp - hpLoss);
+      state.mood = 'bear';
+      state.moodTimer = Math.max(state.moodTimer, 110);
+      if (hpLoss >= 8) {
+        shakeScreen();
+        floatText(`💔 멘탈 -${hpLoss}`, '#ff4757', window.innerWidth * 0.5, 140);
+      }
+    } else {
+      if (diff < 0) state.combo = 0;
+    }
+
+    // House evolution check
+    const newHouse = getHouse(net);
+    if (newHouse.tier > state.houseTier) {
+      state.houseTier = newHouse.tier;
+      state.flashAlpha = 0.85;
+      state.flashColor = '#fbbf24';
+      sfx.levelUp();
+      spawnCoins(34);
+      showToast(`🎉 주거 업그레이드! ${newHouse.name} 입성!`);
+      floatText(`LEVEL UP! ${newHouse.short}`, '#fbbf24', window.innerWidth * 0.5, 160);
+    } else if (newHouse.tier < state.houseTier) {
+      state.houseTier = newHouse.tier;
+      showToast(`📉 자산 하락으로 ${newHouse.name}으로 강등...`);
+    }
+
+    renderHUD();
+    renderMarketCards();
+
+    // 5. Check Game Over or Victory
+    if (net <= 0) {
+      endGame('margin');
+      return;
+    }
+    if (state.hp <= 0) {
+      endGame('mental');
+      return;
+    }
+    if (state.month >= TOTAL_MONTHS) {
+      endGame('win');
+      return;
+    }
+
+    // 6. Check Reigns-style dilemma popup
+    const dil = DILEMMAS.find((d) => d.m === state.month && !state.triggeredDilemmas.has(d.m));
+    if (dil) {
+      state.triggeredDilemmas.add(dil.m);
+      openDilemma(dil);
+    }
+  }
+
+  // ---------- Dilemma Modal ----------
+  function openDilemma(dil) {
+    state.paused = true;
+    sfx.alert();
+    $('dil-title').textContent = dil.title;
+    $('dil-desc').textContent = dil.desc;
+    const actions = $('dil-actions');
+    actions.innerHTML = '';
+    for (const ch of dil.choices) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `gbtn ${ch.cls}`;
+      btn.textContent = ch.label;
+      btn.onclick = () => {
+        const resMsg = ch.run(state);
+        $('dilemma-overlay').hidden = true;
+        state.paused = false;
+        showToast(resMsg);
+        renderHUD();
+        renderMarketCards();
+        if (state.hp <= 0) endGame('mental');
+      };
+      actions.appendChild(btn);
+    }
+    $('dilemma-overlay').hidden = false;
+  }
+
+  // ---------- End Game & PNG Report ----------
+  function endGame(reason) {
+    state.ended = true;
+    state.paused = true;
+    const net = Math.max(0, calcNetWorth());
+    const roi = ((net - START_CASH) / START_CASH) * 100;
+    const house = getHouse(net);
+
+    let kicker = '2026 FINAL RESULT';
+    let title = '🏆 10년 생존 성공!';
+    let sub = `신림동 고시원에서 시작해 ${house.short}까지 도달했습니다!`;
+
+    if (reason === 'margin') {
+      kicker = 'GAME OVER · MARGIN CALL';
+      title = '💀 마진콜 강제 청산';
+      sub = `${fmtDate(state.month)} 순자산이 0원 이하로 추락해 계좌가 반대매매 당했습니다.`;
+      sfx.over();
+    } else if (reason === 'mental') {
+      kicker = 'GAME OVER · MENTAL BREAK';
+      title = '💔 멘탈 붕괴 · 강제 은퇴';
+      sub = `${fmtDate(state.month)} 극심한 변동성을 버티지 못하고 시장을 떠났습니다.`;
+      sfx.over();
+    } else {
+      if (net >= 30000) {
+        title = '👑 여의도 전설의 투신!';
+        sub = '1,000만 원으로 3억 이상 달성! 펜트하우스에서 샴페인을 터뜨립니다.';
+      } else if (net >= 12000) {
+        title = '🌆 한강뷰 성공 신화!';
+        sub = '10년의 폭락장을 뚫고 당당히 억대 자산가 반열에 올랐습니다.';
+      } else if (net >= 4000) {
+        title = '🏢 고시원 탈출 성공!';
+        sub = '험난한 장세 속에서도 자산을 불려 오피스텔로 이사했습니다.';
+      } else {
+        title = '🏚️ 가까스로 생존 완주';
+        sub = '살아남은 자가 강한 자! 다음 회차엔 찌라시와 방어막을 활용해 보세요.';
+      }
+      sfx.levelUp();
+      spawnCoins(40);
+    }
+
+    $('end-kicker').textContent = kicker;
+    $('end-title').textContent = title;
+    $('end-sub').textContent = sub;
+    $('e-net').textContent = `${fmtMan(net)} 원`;
+    $('e-house').textContent = house.name;
+    $('e-roi').textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+    $('e-combo').textContent = `${state.maxCombo} COMBO`;
+    $('end-overlay').hidden = false;
+  }
+
+  function downloadPngReport() {
+    const net = Math.max(0, calcNetWorth());
+    const roi = ((net - START_CASH) / START_CASH) * 100;
+    const house = getHouse(net);
+    const grade = net >= 30000 ? 'SSS' : net >= 12000 ? 'S' : net >= 4000 ? 'A' : net >= 1500 ? 'B' : 'F';
+
+    const cv = document.createElement('canvas');
+    cv.width = 960; cv.height = 540;
+    const ctx = cv.getContext('2d');
+
+    const bg = ctx.createLinearGradient(0, 0, 960, 540);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 960, 540);
+
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(20, 20, 920, 500);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 22px "IBM Plex Mono", monospace';
+    ctx.fillText('2016 → 2026 영끌 투자 생존기 · OFFICIAL REPORT', 54, 78);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 44px "Noto Sans KR", sans-serif';
+    ctx.fillText($('end-title').textContent, 54, 142);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 22px "Noto Sans KR", sans-serif';
+    ctx.fillText(`최종 주거지: ${house.name}`, 54, 192);
+
+    // Grade Badge
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(820, 145, 72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 58px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(grade, 820, 165);
+    ctx.textAlign = 'left';
+
+    const stats = [
+      ['최종 순자산', `${fmtMan(net)} 원`],
+      ['누적 수익률', `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`],
+      ['생존 기간', `${fmtDate(state.month)} (${state.month}개월)`],
+      ['최고 콤보', `${state.maxCombo} COMBO`]
+    ];
+    stats.forEach(([k, v], i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 54 + col * 435;
+      const y = 245 + row * 120;
+      ctx.fillStyle = 'rgba(15,23,42,0.75)';
+      ctx.fillRect(x, y, 410, 96);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, 410, 96);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 18px "Noto Sans KR", sans-serif';
+      ctx.fillText(k, x + 22, y + 34);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 30px "IBM Plex Mono", monospace';
+      ctx.fillText(v, x + 22, y + 74);
+    });
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 16px "IBM Plex Mono", monospace';
+    ctx.fillText('invest-2016.vercel.app', 54, 498);
+
+    const link = document.createElement('a');
+    link.download = 'invest-2016-result.png';
+    link.href = cv.toDataURL('image/png');
+    link.click();
+    showToast('📸 성적표 PNG 저장 완료!');
+  }
+
+  // ---------- Living 2D Trader Room & Skyline Canvas (60fps) ----------
+  const roomCv = $('room-canvas');
+  const rctx = roomCv.getContext('2d');
+  const particles = [];
+  const rainDrops = [];
+  let frame = 0;
+
+  function spawnCoins(count = 16) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: 120 + Math.random() * 720,
+        y: -10 - Math.random() * 60,
+        vx: (Math.random() - 0.5) * 2.4,
+        vy: 1.8 + Math.random() * 3.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        kind: Math.random() < 0.65 ? 'coin' : 'bill',
+        life: 110 + Math.random() * 50
+      });
+    }
+  }
+
+  function spawnRain(count = 28) {
+    for (let i = 0; i < count; i++) {
+      rainDrops.push({
+        x: Math.random() * 960,
+        y: Math.random() * 240,
+        vy: 7 + Math.random() * 5,
+        life: 90 + Math.random() * 50
+      });
+    }
+  }
+
+  function drawRoom() {
+    frame += 1;
+    const W = roomCv.width, H = roomCv.height;
+    const tier = state.houseTier;
+    const isBear = state.mood === 'bear' && state.moodTimer > 0;
+    const isBull = state.mood === 'bull' && state.moodTimer > 0;
+    if (state.moodTimer > 0) state.moodTimer -= 1;
+
+    // 1. Background Wall & Window Skyline by House Tier
+    if (tier === 0) {
+      // 신림동 고시원
+      rctx.fillStyle = '#231f20';
+      rctx.fillRect(0, 0, W, H);
+      // Brick/wallpaper stripes
+      rctx.fillStyle = '#2c2627';
+      for (let x = 0; x < W; x += 48) rctx.fillRect(x, 0, 24, H);
+      // Tiny window
+      rctx.fillStyle = isBear ? '#0f172a' : '#182238';
+      rctx.fillRect(620, 48, 170, 105);
+      rctx.strokeStyle = '#52525b';
+      rctx.lineWidth = 6;
+      rctx.strokeRect(620, 48, 170, 105);
+      rctx.beginPath(); rctx.moveTo(705, 48); rctx.lineTo(705, 153); rctx.stroke();
+      // Poster on left wall
+      rctx.fillStyle = '#fef3c7';
+      rctx.fillRect(120, 74, 128, 72);
+      rctx.fillStyle = '#b91c1c';
+      rctx.font = '900 15px "Noto Sans KR", sans-serif';
+      rctx.fillText('존버는 승리!', 138, 108);
+      rctx.fillStyle = '#1c1917';
+      rctx.font = '700 12px "IBM Plex Mono", monospace';
+      rctx.fillText('목표: 고시원 탈출', 132, 130);
+    } else if (tier === 1) {
+      // 원룸 오피스텔
+      const g = rctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1e293b'); g.addColorStop(1, '#0f172a');
+      rctx.fillStyle = g; rctx.fillRect(0, 0, W, H);
+      // Medium city window
+      const wg = rctx.createLinearGradient(0, 35, 0, 180);
+      wg.addColorStop(0, '#0f172a'); wg.addColorStop(1, '#1e3a5f');
+      rctx.fillStyle = wg; rctx.fillRect(480, 38, 360, 140);
+      // Distant apartment silhouettes
+      rctx.fillStyle = '#090e1a';
+      [500, 560, 640, 720, 780].forEach((bx, i) => {
+        const bh = 60 + (i % 3) * 26;
+        rctx.fillRect(bx, 178 - bh, 46, bh);
+        rctx.fillStyle = '#fde047';
+        for (let wy = 178 - bh + 10; wy < 170; wy += 16) {
+          if ((wy + i * 7) % 3 !== 0) rctx.fillRect(bx + 8, wy, 8, 8);
+          if ((wy + i * 11) % 2 === 0) rctx.fillRect(bx + 26, wy, 8, 8);
+        }
+        rctx.fillStyle = '#090e1a';
+      });
+      rctx.strokeStyle = '#475569'; rctx.lineWidth = 6;
+      rctx.strokeRect(480, 38, 360, 140);
+    } else if (tier === 2) {
+      // 한강뷰 레지던스
+      const g = rctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#090d24'); g.addColorStop(0.55, '#1e1b4b'); g.addColorStop(1, '#0f172a');
+      rctx.fillStyle = g; rctx.fillRect(0, 0, W, H);
+      // Stars
+      rctx.fillStyle = 'rgba(255,255,255,0.65)';
+      for (let i = 0; i < 24; i++) {
+        const sx = (i * 97) % W, sy = 18 + ((i * 53) % 70);
+        rctx.fillRect(sx, sy, 2, 2);
+      }
+      // 63 Building & Namsan Tower silhouette
+      rctx.fillStyle = '#eab308';
+      rctx.fillRect(720, 58, 38, 120);
+      rctx.fillStyle = '#38bdf8';
+      rctx.fillRect(210, 40, 6, 130);
+      rctx.beginPath(); rctx.arc(213, 56, 14, 0, Math.PI * 2); rctx.fill();
+      // Han River shimmer
+      rctx.fillStyle = '#0c4a6e';
+      rctx.fillRect(0, 152, W, 44);
+      rctx.fillStyle = 'rgba(56,189,248,0.45)';
+      for (let i = 0; i < 18; i++) {
+        const rx = ((i * 67 + frame * 0.6) % (W + 40)) - 20;
+        rctx.fillRect(rx, 160 + (i % 3) * 10, 34, 3);
+      }
+      // Window mullions
+      rctx.strokeStyle = 'rgba(15,23,42,0.85)'; rctx.lineWidth = 8;
+      [240, 480, 720].forEach((x) => { rctx.beginPath(); rctx.moveTo(x, 0); rctx.lineTo(x, 200); rctx.stroke(); });
+      // Neon LED ceiling accent
+      rctx.fillStyle = '#a855f7';
+      rctx.fillRect(0, 0, W, 5);
+    } else {
+      // 여의도 펜트하우스
+      const g = rctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1c1208'); g.addColorStop(0.5, '#3b2009'); g.addColorStop(1, '#140c04');
+      rctx.fillStyle = g; rctx.fillRect(0, 0, W, H);
+      // Golden city skyline
+      for (let i = 0; i < 16; i++) {
+        const bx = i * 62;
+        const bh = 65 + ((i * 37) % 85);
+        rctx.fillStyle = '#291708';
+        rctx.fillRect(bx, 195 - bh, 50, bh);
+        rctx.fillStyle = 'rgba(251,191,36,0.55)';
+        for (let wy = 195 - bh + 12; wy < 188; wy += 18) {
+          rctx.fillRect(bx + 10, wy, 30, 5);
+        }
+      }
+      // Glowing Holographic Golden Bull emblem on right
+      const pulse = 0.8 + Math.sin(frame * 0.08) * 0.2;
+      rctx.save();
+      rctx.globalAlpha = 0.25 * pulse;
+      rctx.fillStyle = '#fbbf24';
+      rctx.beginPath(); rctx.arc(790, 120, 56, 0, Math.PI * 2); rctx.fill();
+      rctx.globalAlpha = 0.95;
+      rctx.font = '60px sans-serif';
+      rctx.fillText('🐂', 758, 140);
+      rctx.restore();
+      // Gold trim
+      rctx.fillStyle = '#fbbf24';
+      rctx.fillRect(0, 0, W, 6);
+    }
+
+    // Bear market red alarm overlay + lightning
+    if (isBear) {
+      const pulse = 0.14 + Math.sin(frame * 0.28) * 0.09;
+      rctx.fillStyle = `rgba(239, 68, 68, ${pulse})`;
+      rctx.fillRect(0, 0, W, H);
+      if (frame % 37 === 0) {
+        rctx.strokeStyle = '#e0f2fe';
+        rctx.lineWidth = 3;
+        rctx.beginPath();
+        rctx.moveTo(690, 0); rctx.lineTo(665, 65); rctx.lineTo(705, 95); rctx.lineTo(675, 165);
+        rctx.stroke();
+      }
+    }
+
+    // 2. Desk & Monitors (scales with house tier)
+    const deskY = 205;
+    rctx.fillStyle = tier === 3 ? '#451a03' : tier === 2 ? '#1e293b' : '#3f2e21';
+    rctx.fillRect(140, deskY, 680, 95);
+    rctx.fillStyle = tier === 3 ? '#b45309' : tier === 2 ? '#38bdf8' : '#5c4033';
+    rctx.fillRect(140, deskY, 680, 7);
+
+    // Monitors (1 / 2 / 3 / 4 screens)
+    const monCount = tier + 1;
+    const monW = 92, monH = 58;
+    const startX = 480 - ((monCount * (monW + 10) - 10) / 2);
+    for (let i = 0; i < monCount; i++) {
+      const mx = startX + i * (monW + 10);
+      const my = deskY - monH - 8;
+      // Stand
+      rctx.fillStyle = '#475569';
+      rctx.fillRect(mx + monW / 2 - 6, my + monH, 12, 9);
+      // Bezel
+      rctx.fillStyle = '#090d1a';
+      rctx.fillRect(mx, my, monW, monH);
+      rctx.strokeStyle = tier === 3 ? '#fbbf24' : '#334155';
+      rctx.lineWidth = 2;
+      rctx.strokeRect(mx, my, monW, monH);
+      // Mini live chart on monitor
+      const asset = state.assets[ASSET_DEFS[i % ASSET_DEFS.length].id];
+      const up = asset ? asset.chg >= 0 : true;
+      rctx.strokeStyle = up ? '#ff4757' : '#38bdf8';
+      rctx.lineWidth = 2;
+      rctx.beginPath();
+      for (let px = 0; px < 10; px++) {
+        const lx = mx + 6 + px * 8.5;
+        const ly = my + 30 + Math.sin(frame * 0.09 + px + i * 2) * 14 * (up ? -1 : 1);
+        if (px === 0) rctx.moveTo(lx, ly);
+        else rctx.lineTo(lx, ly);
+      }
+      rctx.stroke();
+    }
+
+    // Desk props by tier
+    if (tier === 0) {
+      // Cup ramen + steam
+      rctx.fillStyle = '#ef4444';
+      rctx.fillRect(210, deskY - 26, 26, 26);
+      rctx.fillStyle = '#fef3c7';
+      rctx.fillRect(208, deskY - 30, 30, 5);
+      rctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      rctx.lineWidth = 2;
+      rctx.beginPath();
+      const sw = Math.sin(frame * 0.1) * 4;
+      rctx.moveTo(222, deskY - 34); rctx.quadraticCurveTo(222 + sw, deskY - 46, 222 - sw, deskY - 58);
+      rctx.stroke();
+    } else if (tier === 1) {
+      // Iced coffee
+      rctx.fillStyle = '#78350f';
+      rctx.fillRect(212, deskY - 28, 18, 28);
+      rctx.fillStyle = '#22c55e';
+      rctx.fillRect(220, deskY - 40, 3, 14);
+    } else if (tier >= 2) {
+      // Champagne / luxury trophy
+      rctx.fillStyle = '#fbbf24';
+      rctx.fillRect(212, deskY - 36, 14, 36);
+      rctx.fillStyle = '#fef08a';
+      rctx.fillRect(215, deskY - 46, 8, 12);
+    }
+
+    // 3. Animated Trader Character (center foreground)
+    const tx = 480;
+    const bob = isBull ? -Math.abs(Math.sin(frame * 0.25)) * 12 : Math.sin(frame * 0.09) * 2.5;
+    const ty = deskY + 26 + bob;
+
+    // Fever aura
+    if (state.combo >= 3) {
+      rctx.save();
+      rctx.strokeStyle = 'rgba(251,191,36,0.55)';
+      rctx.lineWidth = 4;
+      rctx.beginPath();
+      rctx.arc(tx, ty - 28, 48 + Math.sin(frame * 0.2) * 5, 0, Math.PI * 2);
+      rctx.stroke();
+      rctx.restore();
+    }
+
+    // Torso / Hoodie or Suit
+    rctx.fillStyle = tier === 3 ? '#f59e0b' : tier === 2 ? '#3b82f6' : tier === 1 ? '#10b981' : '#64748b';
+    rctx.beginPath();
+    rctx.roundRect(tx - 28, ty - 14, 56, 48, 14);
+    rctx.fill();
+
+    // Arms
+    rctx.strokeStyle = tier === 3 ? '#fbbf24' : '#cbd5e1';
+    rctx.lineWidth = 10;
+    rctx.lineCap = 'round';
+    if (isBull) {
+      // Cheering arms up!
+      rctx.beginPath(); rctx.moveTo(tx - 24, ty - 4); rctx.lineTo(tx - 48, ty - 42); rctx.stroke();
+      rctx.beginPath(); rctx.moveTo(tx + 24, ty - 4); rctx.lineTo(tx + 48, ty - 42); rctx.stroke();
+    } else if (isBear) {
+      // Holding head in despair
+      rctx.beginPath(); rctx.moveTo(tx - 24, ty - 4); rctx.lineTo(tx - 26, ty - 38); rctx.stroke();
+      rctx.beginPath(); rctx.moveTo(tx + 24, ty - 4); rctx.lineTo(tx + 26, ty - 38); rctx.stroke();
+    } else {
+      // Typing rapidly
+      const tap = Math.sin(frame * 0.45) * 4;
+      rctx.beginPath(); rctx.moveTo(tx - 24, ty - 2); rctx.lineTo(tx - 34, ty + 14 + tap); rctx.stroke();
+      rctx.beginPath(); rctx.moveTo(tx + 24, ty - 2); rctx.lineTo(tx + 34, ty + 14 - tap); rctx.stroke();
+    }
+
+    // Head
+    rctx.fillStyle = '#fde68a';
+    rctx.beginPath();
+    rctx.arc(tx, ty - 38, 22, 0, Math.PI * 2);
+    rctx.fill();
+
+    // Hair
+    rctx.fillStyle = '#1e293b';
+    rctx.beginPath();
+    rctx.arc(tx, ty - 44, 22, Math.PI, Math.PI * 2);
+    rctx.fill();
+
+    // Eyes / Sunglasses / Expression
+    if (state.combo >= 3) {
+      // Cool Fever Sunglasses
+      rctx.fillStyle = '#090d1a';
+      rctx.fillRect(tx - 17, ty - 44, 15, 9);
+      rctx.fillRect(tx + 2, ty - 44, 15, 9);
+      rctx.fillRect(tx - 2, ty - 41, 4, 3);
+      // Grin
+      rctx.strokeStyle = '#1e293b'; rctx.lineWidth = 2.5;
+      rctx.beginPath(); rctx.arc(tx, ty - 31, 7, 0, Math.PI); rctx.stroke();
+    } else if (isBear) {
+      // Panicked X eyes + sweat
+      rctx.strokeStyle = '#1e293b'; rctx.lineWidth = 2.2;
+      rctx.beginPath();
+      rctx.moveTo(tx - 11, ty - 43); rctx.lineTo(tx - 5, ty - 37);
+      rctx.moveTo(tx - 5, ty - 43); rctx.lineTo(tx - 11, ty - 37);
+      rctx.moveTo(tx + 5, ty - 43); rctx.lineTo(tx + 11, ty - 37);
+      rctx.moveTo(tx + 11, ty - 43); rctx.lineTo(tx + 5, ty - 37);
+      rctx.stroke();
+      // Open shocked mouth
+      rctx.fillStyle = '#ef4444';
+      rctx.beginPath(); rctx.arc(tx, ty - 26, 5, 0, Math.PI * 2); rctx.fill();
+      // Sweat drop
+      rctx.fillStyle = '#38bdf8';
+      rctx.beginPath(); rctx.arc(tx + 25, ty - 45 + (frame % 16), 4, 0, Math.PI * 2); rctx.fill();
+    } else {
+      // Normal / Happy eyes
+      const blink = frame % 160 < 5;
+      rctx.fillStyle = '#0f172a';
+      if (blink) {
+        rctx.fillRect(tx - 11, ty - 40, 6, 2);
+        rctx.fillRect(tx + 5, ty - 40, 6, 2);
+      } else {
+        rctx.beginPath(); rctx.arc(tx - 8, ty - 40, 3, 0, Math.PI * 2); rctx.fill();
+        rctx.beginPath(); rctx.arc(tx + 8, ty - 40, 3, 0, Math.PI * 2); rctx.fill();
+      }
+      rctx.strokeStyle = '#0f172a'; rctx.lineWidth = 2;
+      rctx.beginPath();
+      if (isBull) rctx.arc(tx, ty - 32, 7, 0, Math.PI);
+      else { rctx.moveTo(tx - 5, ty - 29); rctx.lineTo(tx + 5, ty - 29); }
+      rctx.stroke();
+    }
+
+    // 4. Particles (Falling Coins & Bills)
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life -= 1;
+      rctx.save();
+      rctx.translate(p.x, p.y);
+      rctx.rotate(p.rot);
+      if (p.kind === 'coin') {
+        rctx.fillStyle = '#fbbf24';
+        rctx.beginPath(); rctx.arc(0, 0, 8, 0, Math.PI * 2); rctx.fill();
+        rctx.strokeStyle = '#b45309'; rctx.lineWidth = 2; rctx.stroke();
+      } else {
+        rctx.fillStyle = '#22c55e';
+        rctx.fillRect(-10, -5, 20, 10);
+        rctx.strokeStyle = '#14532d'; rctx.lineWidth = 1.5; rctx.strokeRect(-10, -5, 20, 10);
+      }
+      rctx.restore();
+      if (p.life <= 0 || p.y > H + 20) particles.splice(i, 1);
+    }
+
+    // Rain streaks on crashes
+    rctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+    rctx.lineWidth = 2;
+    for (let i = rainDrops.length - 1; i >= 0; i--) {
+      const r = rainDrops[i];
+      r.y += r.vy; r.x -= 1.5; r.life -= 1;
+      rctx.beginPath(); rctx.moveTo(r.x, r.y); rctx.lineTo(r.x - 4, r.y + 14); rctx.stroke();
+      if (r.y > H) { r.y = -10; r.x = Math.random() * W; }
+      if (r.life <= 0) rainDrops.splice(i, 1);
+    }
+
+    // Level-up golden flash
+    if (state.flashAlpha > 0) {
+      rctx.fillStyle = state.flashColor;
+      rctx.globalAlpha = state.flashAlpha;
+      rctx.fillRect(0, 0, W, H);
+      rctx.globalAlpha = 1;
+      state.flashAlpha = Math.max(0, state.flashAlpha - 0.035);
+    }
+
+    // 5. Bottom 10-Year Progress Track
+    const prog = Math.min(1, state.month / TOTAL_MONTHS);
+    rctx.fillStyle = 'rgba(0,0,0,0.55)';
+    rctx.fillRect(0, H - 8, W, 8);
+    const pg = rctx.createLinearGradient(0, 0, W, 0);
+    pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.5, '#a855f7'); pg.addColorStop(1, '#fbbf24');
+    rctx.fillStyle = pg;
+    rctx.fillRect(0, H - 8, W * prog, 8);
+
+    requestAnimationFrame(drawRoom);
+  }
+
+  // ---------- Realtime Tick Scheduler ----------
+  let lastTickTs = 0;
+  function gameLoop(ts) {
+    if (state.started && !state.paused && !state.ended) {
+      const interval = state.speed === 1 ? 1100 : state.speed === 2 ? 550 : 320;
+      if (ts - lastTickTs >= interval) {
+        lastTickTs = ts;
+        stepMonth();
+      }
+    } else {
+      lastTickTs = ts;
+    }
+    requestAnimationFrame(gameLoop);
+  }
+
+  // ---------- Action Deck & HUD Controls ----------
+  function bindControls() {
+    $('btn-play').onclick = () => resetGame();
+    $('btn-retry').onclick = () => resetGame();
+    $('btn-png').onclick = () => downloadPngReport();
+
+    $('btn-pause').onclick = () => {
+      if (!state.started || state.ended) return;
+      state.paused = !state.paused;
+      $('btn-pause').textContent = state.paused ? '▶' : '⏸';
+      showToast(state.paused ? '⏸ 일시정지' : '▶ 실시간 장세 재개!');
+    };
+
+    $('btn-spd').onclick = () => {
+      state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1;
+      $('btn-spd').textContent = `${state.speed}×`;
+      sfx.skill();
+    };
+
+    $('btn-sound').onclick = () => {
+      soundOn = !soundOn;
+      $('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+    };
+
+    // Skill 1: Insider Tip
+    $('sk-insider').onclick = () => {
+      if (!state.started || state.ended || state.insiderCd > 0) return;
+      const nextEv = EVENTS.find((e) => e.m > state.month);
+      state.insiderCd = 12;
+      sfx.skill();
+      if (nextEv) {
+        const monthsLeft = nextEv.m - state.month;
+        const msg = `🔮 [찌라시] ${monthsLeft}개월 뒤: ${nextEv.text}`;
+        showToast(msg);
+        setBreaking(nextEv.type, msg);
+      } else {
+        showToast('🔮 [찌라시] 대형 쇼크는 끝났습니다! 2026 결산까지 안전 운행!');
+      }
+      renderHUD();
+    };
+
+    // Skill 2: Crash Shield
+    $('sk-hedge').onclick = () => {
+      if (!state.started || state.ended) return;
+      if (state.cash < 100) { showToast('💵 방어막 비용 100만 원이 부족합니다.'); return; }
+      state.cash -= 100;
+      state.shieldMonths += 6;
+      sfx.skill();
+      showToast(`🛡️ 폭락 방어막 가동! (${state.shieldMonths}개월간 하락 피해 절반)`);
+      renderHUD();
+    };
+
+    // Skill 3: Mental Rest
+    $('sk-rest').onclick = () => {
+      if (!state.started || state.ended) return;
+      if (state.cash < 150) { showToast('💵 멘탈 회복 비용 150만 원이 부족합니다.'); return; }
+      state.cash -= 150;
+      state.hp = Math.min(100, state.hp + 30);
+      sfx.skill();
+      floatText('☕ 멘탈 +30!', '#22c55e', window.innerWidth * 0.5, 150);
+      renderHUD();
+    };
+
+    // Loan: Borrow +1,000만
+    $('btn-borrow').onclick = () => {
+      if (!state.started || state.ended) return;
+      const maxDebt = Math.max(2000, Math.round(calcNetWorth() * 1.5));
+      if (state.debt + 1000 > maxDebt) {
+        showToast(`🏦 대출 한도(${fmtMan(maxDebt)}) 초과! 순자산을 늘리세요.`);
+        sfx.crash();
+        return;
+      }
+      state.cash += 1000;
+      state.debt += 1000;
+      sfx.buy();
+      floatText('🏦 +1,000만 영끌!', '#a855f7', window.innerWidth * 0.5, 165);
+      renderHUD();
+    };
+
+    // Loan: Repay up to 1,000만
+    $('btn-repay').onclick = () => {
+      if (!state.started || state.ended || state.debt <= 0) return;
+      const pay = Math.min(1000, state.debt, state.cash);
+      if (pay <= 0) { showToast('💵 상환할 현금이 부족합니다.'); return; }
+      state.cash -= pay;
+      state.debt -= pay;
+      sfx.skill();
+      floatText(`💸 대출 -${fmtMan(pay)}`, '#38bdf8', window.innerWidth * 0.5, 165);
+      renderHUD();
+    };
+
+    // Sell All Holdings
+    $('btn-sell-all').onclick = () => {
+      if (!state.started || state.ended) return;
+      let sold = 0;
+      for (const id in state.assets) {
+        const a = state.assets[id];
+        if (a.qty > 0) {
+          sold += a.qty * a.price;
+          a.qty = 0;
+          a.costBasis = 0;
+        }
+      }
+      if (sold <= 0) { showToast('보유 중인 종목이 없습니다.'); return; }
+      state.cash += sold;
+      sfx.sell();
+      spawnCoins(20);
+      floatText(`💰 ${fmtMan(sold)} 전량 익절!`, '#fbbf24', window.innerWidth * 0.5, 165);
+      renderHUD();
+      renderMarketCards();
+    };
+  }
+
+  // ---------- Boot ----------
+  initAssets();
+  buildMarketCards();
+  bindControls();
+  renderHUD();
+  renderMarketCards();
+  requestAnimationFrame(drawRoom);
+  requestAnimationFrame(gameLoop);
 })();
