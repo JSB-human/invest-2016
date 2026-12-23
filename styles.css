@@ -943,7 +943,7 @@ body.is-onboarding .tbtn--buy { animation: buyPulse 1.6s ease-in-out infinite; }
 .home-note p a { display: inline-block; margin-top: 10px; padding: 10px 0; color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .home-note .ad { margin: 28px 0 0; text-align: center; min-width: 0; overflow: hidden; }
 .home-note .ad small { display: block; margin-bottom: 6px; font-size: 12px; }
-.home-note .ad ins { min-height: 100px; }
+.home-note .ad ins { min-height: 90px; }
 .home-note .ad[hidden], .home-note .ad:has(ins[data-ad-status="unfilled"]) { display: none; }
 .home-note > :not(.ad) { max-width: 640px; } .home-note h3 { color: #fff; }
 .title-screen { flex-direction: column; }
