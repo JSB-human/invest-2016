@@ -1,4 +1,4 @@
-/* 2016 → 2026 영끌 투자 생존기 — AAA Arcade Edition Engine */
+/* 2016 → 2026 영끌 투자 생존기 — AAA Studio Edition Engine */
 (() => {
   'use strict';
 
@@ -6,7 +6,6 @@
   const Audio = window.GameAudio;
   const sfx = Audio.sfx;
 
-  // ---------- Constants & Data ----------
   const TOTAL_MONTHS = 120;
   const START_CASH = 1000;
 
@@ -24,11 +23,11 @@
   ];
 
   const ASSET_DEFS = [
-    { id: 'kospi',  name: '🇰🇷 코스피200',  start: 20,  vol: 0.055, color: '#ff6b81' },
-    { id: 'nasdaq', name: '🇺🇸 나스닥100',  start: 50,  vol: 0.070, color: '#38bdf8' },
-    { id: 'btc',    name: '₿ 비트코인',    start: 50,  vol: 0.165, color: '#fbbf24' },
-    { id: 'apt',    name: '🏢 서울 아파트', start: 100, vol: 0.028, color: '#a855f7' },
-    { id: 'bond',   name: '🛡️ 달러·국채',  start: 20,  vol: 0.022, color: '#22c55e' }
+    { id: 'kospi',  name: '🇰🇷 코스피200',  start: 20,  vol: 0.055 },
+    { id: 'nasdaq', name: '🇺🇸 나스닥100',  start: 50,  vol: 0.070 },
+    { id: 'btc',    name: '₿ 비트코인',    start: 50,  vol: 0.165 },
+    { id: 'apt',    name: '🏢 서울 아파트', start: 100, vol: 0.028 },
+    { id: 'bond',   name: '🛡️ 달러·국채',  start: 20,  vol: 0.022 }
   ];
 
   const YEAR_DRIFT = {
@@ -68,17 +67,17 @@
             if (s.cash < 500) return '현금이 부족해 베팅하지 못했습니다.';
             s.cash -= 500;
             if (Math.random() < 0.55) {
-              s.cash += 1800; sfx.bull(); spawnCoins(26); sayBubble('상장 빔 가즈아아!!');
+              s.cash += 1800; sfx.bull(); spawnCoins(26); sayComm('상장 빔 가즈아아!! +1,800만!');
               return '🎉 상장 빔 적중! +1,800만 원 현금 획득!';
             }
-            s.hp = Math.max(0, s.hp - 15); sfx.crash(); sayBubble('내 500만 원...');
+            s.hp = Math.max(0, s.hp - 15); sfx.crash(); sayComm('내 500만 원... 러그풀 당했다...');
             return '💀 러그풀 당했다... 500만 원 증발 & 멘탈 -15';
           }
         },
         {
           label: '🛡️ 정중히 거절하고 안전하게 존버 (멘탈 +12)',
           cls: 'gbtn--cyan',
-          run: (s) => { s.hp = Math.min(100, s.hp + 12); sfx.skill(); sayBubble('안정 투자 최고'); return '🧘 유혹을 이겨냈습니다! 멘탈 +12 회복'; }
+          run: (s) => { s.hp = Math.min(100, s.hp + 12); sfx.skill(); sayComm('안정 투자 최고! 멘탈 챙겼다.'); return '🧘 유혹을 이겨냈습니다! 멘탈 +12 회복'; }
         }
       ]
     },
@@ -90,12 +89,12 @@
         {
           label: '🛡️ 긴급 방어막 8개월 장착 (-100만, 폭락 피해 반감)',
           cls: 'gbtn--cyan',
-          run: (s) => { s.cash = Math.max(0, s.cash - 100); s.shieldMonths = Math.max(s.shieldMonths, 8); sfx.skill(); sayBubble('방어막 풀가동!'); return '🛡️ 8개월 폭락 방어막 가동!'; }
+          run: (s) => { s.cash = Math.max(0, s.cash - 100); s.shieldMonths = Math.max(s.shieldMonths, 8); sfx.skill(); sayComm('폭락 대비 방어막 풀가동!'); return '🛡️ 8개월 폭락 방어막 가동!'; }
         },
         {
           label: '💰 공포에 살 총알 확보! 비상금 대출 +1,500만',
           cls: 'gbtn--purple',
-          run: (s) => { s.cash += 1500; s.debt += 1500; sfx.buy(); sayBubble('공포에 매수한다!'); return '💵 총알 +1,500만 장전 완료!'; }
+          run: (s) => { s.cash += 1500; s.debt += 1500; sfx.buy(); sayComm('공포에 매수할 총알 장전 완료!'); return '💵 총알 +1,500만 장전 완료!'; }
         }
       ]
     },
@@ -107,12 +106,12 @@
         {
           label: '💼 영혼을 갈아 야근한다 (+2,000만 현금 / 멘탈 -20)',
           cls: 'gbtn--gold',
-          run: (s) => { s.cash += 2000; s.hp = Math.max(0, s.hp - 20); sfx.sell(); spawnCoins(20); sayBubble('야근 수당 달달하다'); return '💸 야근 수당 +2,000만 입금! (멘탈 -20)'; }
+          run: (s) => { s.cash += 2000; s.hp = Math.max(0, s.hp - 20); sfx.sell(); spawnCoins(22); sayComm('야근 수당 +2,000만 달달하다!'); return '💸 야근 수당 +2,000만 입금! (멘탈 -20)'; }
         },
         {
           label: '🏝️ 워라밸 사수 & 리프레시 휴가 (멘탈 +30)',
           cls: 'gbtn--green',
-          run: (s) => { s.hp = Math.min(100, s.hp + 30); sfx.skill(); sayBubble('멘탈이 곧 실력!'); return '☕ 푹 쉬고 멘탈 +30 회복!'; }
+          run: (s) => { s.hp = Math.min(100, s.hp + 30); sfx.skill(); sayComm('멘탈이 곧 생존 실력이다!'); return '☕ 푹 쉬고 멘탈 +30 회복!'; }
         }
       ]
     },
@@ -127,7 +126,7 @@
           run: (s) => {
             s.cash = Math.max(0, s.cash - 300);
             s.assets.nasdaq.qty += 3; s.assets.btc.qty += 3;
-            sfx.bull(); spawnCoins(26); sayBubble('AI·코인 풀악셀!!');
+            sfx.bull(); spawnCoins(26); sayComm('AI·코인 막판 풀악셀!!');
             return '🔥 나스닥 3주 + 비트코인 3주 획득!';
           }
         },
@@ -156,26 +155,28 @@
     cash: START_CASH,
     debt: 0,
     hp: 100,
-    fever: 0,        // 0..100
-    feverMonths: 0,  // >0 when Golden Fever is active
+    fever: 0,
+    feverMonths: 0,
     combo: 0,
     maxCombo: 0,
     houseTier: 0,
     shieldMonths: 0,
     insiderCd: 0,
-    mood: 'idle',
-    moodTimer: 0,
-    flashAlpha: 0,
-    flashColor: '#fbbf24',
+    bearTimer: 0,
+    displayNet: START_CASH,
     lastNet: START_CASH,
-    bubbleText: '',
-    bubbleTimer: 0,
-    lastPetTs: 0,
     assets: {},
     achievements: new Set(),
     triggeredEvents: new Set(),
     triggeredDilemmas: new Set()
   };
+
+  function setHouseBackground(tier) {
+    for (let i = 0; i < 4; i++) {
+      const el = $(`bg-${i}`);
+      if (el) el.classList.toggle('is-active', i === tier);
+    }
+  }
 
   function initAssets() {
     state.assets = {};
@@ -207,17 +208,17 @@
     state.houseTier = 0;
     state.shieldMonths = 0;
     state.insiderCd = 0;
-    state.mood = 'idle';
-    state.moodTimer = 0;
-    state.flashAlpha = 0;
+    state.bearTimer = 0;
+    state.displayNet = START_CASH;
     state.lastNet = START_CASH;
     state.achievements.clear();
     state.triggeredEvents.clear();
     state.triggeredDilemmas.clear();
-    particles.length = 0;
+    coins.length = 0;
     sparks.length = 0;
     rainDrops.length = 0;
-    document.body.classList.remove('is-fever');
+    document.body.classList.remove('is-fever', 'is-bear');
+    setHouseBackground(0);
 
     initAssets();
     buildMarketCards();
@@ -232,8 +233,8 @@
     Audio.setMood('normal');
     Audio.startBGM();
     sfx.bull();
-    spawnCoins(18);
-    sayBubble('2016년 입장! 고시원 탈출 가즈아!');
+    spawnCoins(16);
+    sayComm('2016년 입장! 1,000만 원으로 신림동 고시원 탈출 가즈아!');
     renderHUD();
     renderMarketCards();
   }
@@ -265,10 +266,17 @@
     return h;
   }
 
-  // ---------- FX, Cut-Ins, Achievements, Speech Bubbles ----------
-  function sayBubble(text, frames = 130) {
-    state.bubbleText = text;
-    state.bubbleTimer = frames;
+  // ---------- FX, Radio Comm, Cut-Ins, Achievements ----------
+  let commTimer = null;
+  function sayComm(text) {
+    const box = $('comm-box');
+    $('comm-txt').textContent = text;
+    box.hidden = false;
+    box.style.animation = 'none';
+    void box.offsetWidth;
+    box.style.animation = '';
+    clearTimeout(commTimer);
+    commTimer = setTimeout(() => { box.hidden = true; }, 3200);
   }
 
   let cutinTimer = null;
@@ -278,7 +286,6 @@
     $('cutin-kicker').textContent = kicker;
     $('cutin-title').textContent = title;
     el.hidden = false;
-    // restart animation
     const band = el.querySelector('.cutin__band');
     band.style.animation = 'none';
     void band.offsetWidth;
@@ -315,7 +322,7 @@
     }, 2600);
   }
 
-  function floatText(msg, color = '#fbbf24', x = window.innerWidth * 0.5, y = 180) {
+  function floatText(msg, color = '#fbbf24', x = window.innerWidth * 0.5, y = 200) {
     const el = document.createElement('div');
     el.className = 'float-txt';
     el.textContent = msg;
@@ -349,16 +356,18 @@
       state.fever = 100;
       state.feverMonths = 6;
       document.body.classList.add('is-fever');
+      document.body.classList.remove('is-bear');
       Audio.setMood('fever');
       sfx.feverStart();
       triggerCutIn('🔥 GOLDEN FEVER ACTIVATED', '6개월간 황금 불장 피버! (월 배당 +120만)', 'gold');
-      spawnCoins(34);
-      sayBubble('피버 타임!! 돈이 복사된다!!', 180);
+      spawnCoins(30);
+      spawnFirework();
+      sayComm('피버 타임 발동!! 돈이 복사된다!!');
       unlockAch('fever_master', '골든 피버 발동!');
     }
   }
 
-  // ---------- Market Cards Deck ----------
+  // ---------- Market Cards ----------
   function buildMarketCards() {
     const deck = $('market-deck');
     deck.innerHTML = '';
@@ -374,7 +383,7 @@
             <span class="acard__chg mono" id="ch-${def.id}">0.0%</span>
           </div>
         </div>
-        <canvas class="spark" id="sp-${def.id}" width="220" height="48"></canvas>
+        <canvas class="spark" id="sp-${def.id}" width="220" height="44"></canvas>
         <div class="acard__hold mono">
           <span id="hd-${def.id}">보유 0주</span>
           <strong id="pn-${def.id}">-</strong>
@@ -392,10 +401,8 @@
       if (!btn || !state.started || state.ended) return;
       const id = btn.dataset.id;
       const rect = btn.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top;
-      if (btn.dataset.act === 'buy') buyAsset(id, cx, cy);
-      else sellAsset(id, cx, cy);
+      if (btn.dataset.act === 'buy') buyAsset(id, rect.left + rect.width / 2, rect.top);
+      else sellAsset(id, rect.left + rect.width / 2, rect.top);
     };
   }
 
@@ -429,14 +436,14 @@
     a.costBasis = 0;
     sfx.sell();
     if (profit > 0) {
-      spawnCoins(Math.min(28, 7 + Math.floor(profit / 140)));
+      spawnCoins(Math.min(24, 6 + Math.floor(profit / 150)));
       floatText(`+${fmtMan(profit)} 익절!`, '#fbbf24', cx, cy);
       addFever(Math.min(28, 8 + Math.floor(profit / 200)));
-      sayBubble(`+${fmtMan(profit)} 익절 달달하다!`);
+      sayComm(`+${fmtMan(profit)} 익절 완료! 수익 달달하다!`);
       unlockAch('first_profit', '첫 익절 성공!');
     } else {
       floatText(`${fmtMan(profit)} 손절`, '#38bdf8', cx, cy);
-      sayBubble('손절도 실력이다...');
+      sayComm('과감한 손절도 실력이다...');
     }
     renderHUD();
     renderMarketCards();
@@ -448,13 +455,12 @@
     const ctx = cv.getContext('2d');
     const w = cv.width, h = cv.height;
     ctx.clearRect(0, 0, w, h);
-
     const hist = a.history;
     if (hist.length < 2) return;
     let min = Infinity, max = -Infinity;
     for (const v of hist) { if (v < min) min = v; if (v > max) max = v; }
     const span = Math.max(0.01, max - min);
-    const pad = 6;
+    const pad = 5;
     const up = a.chg >= 0;
 
     let lx = 0, ly = 0;
@@ -462,24 +468,20 @@
     hist.forEach((v, i) => {
       const x = (i / (hist.length - 1)) * (w - 8) + 4;
       const y = h - pad - ((v - min) / span) * (h - pad * 2);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       lx = x; ly = y;
     });
     ctx.strokeStyle = up ? '#ff5e78' : '#38bdf8';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     ctx.lineTo(lx, h); ctx.lineTo(4, h); ctx.closePath();
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, up ? 'rgba(255,71,87,0.34)' : 'rgba(56,189,248,0.34)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fill();
+    ctx.fillStyle = grad; ctx.fill();
 
-    // Glowing live tip dot
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI * 2); ctx.fill();
   }
 
   function renderMarketCards() {
@@ -520,6 +522,7 @@
     const house = getHouse(net);
 
     $('hud-date').textContent = fmtDate(state.month);
+    $('year-prog-fill').style.width = `${Math.min(100, (state.month / TOTAL_MONTHS) * 100)}%`;
     $('hud-house').textContent = house.name;
 
     const hpClamped = Math.max(0, Math.min(100, Math.round(state.hp)));
@@ -528,9 +531,8 @@
 
     const fevPct = state.feverMonths > 0 ? Math.round((state.feverMonths / 6) * 100) : Math.round(state.fever);
     $('fever-fill').style.width = `${fevPct}%`;
-    $('fever-num').textContent = state.feverMonths > 0 ? `ON` : `${fevPct}%`;
+    $('fever-num').textContent = state.feverMonths > 0 ? 'ON' : `${fevPct}%`;
 
-    $('net-worth').textContent = `${fmtMan(net)} 원`;
     const roiEl = $('net-roi');
     roiEl.textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
     roiEl.className = `net-roi mono ${roi >= 0 ? 'up' : 'down'}`;
@@ -565,10 +567,10 @@
     if (state.insiderCd > 0) state.insiderCd -= 1;
     if (state.shieldMonths > 0) state.shieldMonths -= 1;
 
-    // Fever countdown & bonus dividend
     if (state.feverMonths > 0) {
       state.cash += 120;
       spawnCoins(8);
+      spawnFirework();
       state.feverMonths -= 1;
       if (state.feverMonths === 0) {
         state.fever = 0;
@@ -577,12 +579,10 @@
       }
     }
 
-    // Monthly salary + perk bonus
     const yearIdx = Math.min(9, Math.floor((state.month - 1) / 12));
     const baseSalary = yearIdx < 3 ? 60 : yearIdx < 6 ? 80 : 100;
     state.cash += baseSalary + (state.perk === 'diamond' ? 30 : 0);
 
-    // Loan interest
     const rate = (yearIdx === 6 || yearIdx === 7) ? 0.011 : 0.006;
     if (state.debt > 0) {
       const interest = Math.round(state.debt * rate);
@@ -590,7 +590,6 @@
       if (state.cash < 0) { state.debt += Math.abs(state.cash); state.cash = 0; }
     }
 
-    // Historical breaking event
     const ev = EVENTS.find((e) => e.m === state.month && !state.triggeredEvents.has(e.m));
     if (ev) {
       state.triggeredEvents.add(ev.m);
@@ -602,20 +601,20 @@
         ev.type === 'bull' ? sfx.bull() : sfx.crash();
       }
       if (ev.type === 'bull') {
-        state.mood = 'bull'; state.moodTimer = 150;
-        spawnCoins(22);
-        sayBubble('가즈아아아!! 불장이다!!');
+        spawnCoins(20);
+        sayComm('가즈아아아!! 역대급 불장이다!!');
+        document.body.classList.remove('is-bear');
         if (state.feverMonths === 0) Audio.setMood('normal');
       } else {
         shakeScreen();
-        state.mood = 'bear'; state.moodTimer = 170;
-        spawnRain(38);
-        sayBubble('구조대 언제 와... 살려줘!!');
+        state.bearTimer = 180;
+        document.body.classList.add('is-bear');
+        spawnRain(55);
+        sayComm('서킷브레이커?! 구조대 언제 와...!!');
         if (state.feverMonths === 0) Audio.setMood('bear');
       }
     }
 
-    // Update asset prices
     for (const def of ASSET_DEFS) {
       const a = state.assets[def.id];
       a.prevPrice = a.price;
@@ -631,7 +630,6 @@
       if (a.history.length > 24) a.history.shift();
     }
 
-    // Net worth, combo, fever, HP, achievements
     const net = calcNetWorth();
     const diff = net - state.lastNet;
     const diffPct = state.lastNet > 0 ? diff / state.lastNet : 0;
@@ -642,19 +640,17 @@
       if (state.combo > state.maxCombo) state.maxCombo = state.combo;
       state.hp = Math.min(100, state.hp + 2);
       addFever(12);
-      if (diffPct >= 0.085) {
-        state.mood = 'bull'; state.moodTimer = Math.max(state.moodTimer, 100);
-        spawnCoins(14);
-      }
+      if (diffPct >= 0.085) spawnCoins(12);
     } else if (diffPct <= -0.05) {
       state.combo = 0;
       let hpLoss = state.shieldMonths > 0 ? 2 : Math.min(18, Math.round(Math.abs(diffPct) * 85));
       if (state.perk === 'diamond') hpLoss = Math.max(1, Math.round(hpLoss * 0.6));
       state.hp = Math.max(0, state.hp - hpLoss);
-      state.mood = 'bear'; state.moodTimer = Math.max(state.moodTimer, 120);
+      state.bearTimer = Math.max(state.bearTimer, 110);
+      document.body.classList.add('is-bear');
       if (hpLoss >= 8) {
         shakeScreen();
-        floatText(`💔 멘탈 -${hpLoss}`, '#ff4757', window.innerWidth * 0.5, 140);
+        floatText(`💔 멘탈 -${hpLoss}`, '#ff4757', window.innerWidth * 0.5, 160);
       }
     } else if (diff < 0) {
       state.combo = 0;
@@ -663,20 +659,20 @@
     if (state.month === 54) unlockAch('covid_survivor', '2020 코로나 서킷브레이커 생존!');
     if (net >= 10000) unlockAch('club_100m', '1억 클럽 입성!');
 
-    // House Evolution
     const newHouse = getHouse(net);
     if (newHouse.tier > state.houseTier) {
       state.houseTier = newHouse.tier;
-      state.flashAlpha = 0.85;
-      state.flashColor = '#fbbf24';
+      setHouseBackground(newHouse.tier);
       sfx.levelUp();
-      spawnCoins(38);
+      spawnCoins(34);
+      spawnFirework(); spawnFirework();
       triggerCutIn('🏠 HOUSE LEVEL UP!', `${newHouse.name} 입성!`, 'gold');
-      sayBubble(`${newHouse.short} 입성!!`);
+      sayComm(`${newHouse.short} 입성!! 배경이 진화했다!`);
       if (newHouse.tier === 1) unlockAch('escape_gosiwon', '신림동 고시원 탈출!');
       if (newHouse.tier === 3) unlockAch('penthouse', '여의도 펜트하우스 정복!');
     } else if (newHouse.tier < state.houseTier) {
       state.houseTier = newHouse.tier;
+      setHouseBackground(newHouse.tier);
       showToast(`📉 자산 하락으로 ${newHouse.name}으로 강등...`);
     }
 
@@ -691,7 +687,7 @@
     if (dil) { state.triggeredDilemmas.add(dil.m); openDilemma(dil); }
   }
 
-  // ---------- Dilemma Modal ----------
+  // ---------- Dilemma & End Game ----------
   function openDilemma(dil) {
     state.paused = true;
     sfx.alert();
@@ -718,7 +714,6 @@
     $('dilemma-overlay').hidden = false;
   }
 
-  // ---------- End Game & PNG Report ----------
   function endGame(reason) {
     state.ended = true;
     state.paused = true;
@@ -743,12 +738,13 @@
       sub = `${fmtDate(state.month)} 극심한 변동성을 버티지 못하고 시장을 떠났습니다.`;
       sfx.over();
     } else {
-      if (net >= 30000) { title = '👑 여의도 전설의 투신!'; sub = '1,000만 원으로 3억 이상 달성! 펜트하우스에서 샴페인을 터뜨립니다.'; }
+      if (net >= 30000) { title = '👑 여의도 전설의 투신!'; sub = '1,000만 원으로 3억 이상 달성! 여의도 펜트하우스에서 샴페인을 터뜨립니다.'; }
       else if (net >= 12000) { title = '🌆 한강뷰 성공 신화!'; sub = '10년의 폭락장을 뚫고 당당히 억대 자산가 반열에 올랐습니다.'; }
       else if (net >= 4000) { title = '🏢 고시원 탈출 성공!'; sub = '험난한 장세 속에서도 자산을 불려 오피스텔로 이사했습니다.'; }
       else { title = '🏚️ 가까스로 생존 완주'; sub = '살아남은 자가 강한 자! 다른 스타터 특성으로 재도전해보세요.'; }
       sfx.levelUp();
-      spawnCoins(44);
+      spawnCoins(40);
+      spawnFirework(); spawnFirework();
     }
 
     $('end-kicker').textContent = kicker;
@@ -810,401 +806,191 @@
     showToast('📸 성적표 PNG 저장 완료!');
   }
 
-  // ---------- AAA Retina 2D Living Seoul & Trader World (60fps) ----------
-  const roomCv = $('room-canvas');
-  const rctx = roomCv.getContext('2d');
-  const W = 960, H = 315;
-  const particles = []; // clickable falling coins & bills
-  const sparks = [];    // click burst sparks
+  // ---------- Full-Screen Transparent Retina VFX Layer (60fps) ----------
+  const vfxCv = $('vfx-canvas');
+  const vctx = vfxCv.getContext('2d');
+  let VW = window.innerWidth, VH = window.innerHeight;
+  const motes = [];
+  const coins = [];
+  const sparks = [];
   const rainDrops = [];
   let frame = 0;
 
-  function resizeCanvas() {
+  function resizeVFX() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    roomCv.width = W * dpr;
-    roomCv.height = H * dpr;
-    rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    VW = window.innerWidth;
+    VH = window.innerHeight;
+    vfxCv.width = VW * dpr;
+    vfxCv.height = VH * dpr;
+    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
+  resizeVFX();
+  window.addEventListener('resize', resizeVFX);
+
+  // Ambient floating bokeh dust / gold embers
+  for (let i = 0; i < 36; i++) {
+    motes.push({
+      x: Math.random() * VW,
+      y: Math.random() * VH,
+      r: 1.5 + Math.random() * 3,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -0.25 - Math.random() * 0.55,
+      a: 0.18 + Math.random() * 0.45
+    });
+  }
 
   function spawnCoins(count = 16) {
     for (let i = 0; i < count; i++) {
-      particles.push({
-        x: 90 + Math.random() * 780,
-        y: -12 - Math.random() * 80,
-        vx: (Math.random() - 0.5) * 2.0,
-        vy: 1.4 + Math.random() * 2.1,
+      coins.push({
+        x: VW * 0.1 + Math.random() * (VW * 0.8),
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: 1.6 + Math.random() * 2.2,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.14,
+        vrot: (Math.random() - 0.5) * 0.12,
         kind: Math.random() < 0.62 ? 'coin' : 'bill',
-        life: 160 + Math.random() * 60
+        life: 240
       });
     }
   }
 
-  function spawnBurst(x, y, color = '#fbbf24') {
-    for (let i = 0; i < 12; i++) {
-      const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
-      const spd = 2 + Math.random() * 4;
-      sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, color, life: 26 });
-    }
-  }
-
-  function spawnRain(count = 36) {
+  function spawnBurst(x, y, color = '#fbbf24', count = 14) {
     for (let i = 0; i < count; i++) {
-      rainDrops.push({ x: Math.random() * W, y: Math.random() * 260, vy: 8 + Math.random() * 5, life: 100 + Math.random() * 60 });
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+      const spd = 2.4 + Math.random() * 5;
+      sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, color, life: 32 });
     }
   }
 
-  // Interactive Canvas Click: Collect Falling Coins / Pet Trader!
-  roomCv.addEventListener('pointerdown', (e) => {
-    if (!state.started || state.ended) return;
-    const rect = roomCv.getBoundingClientRect();
-    const cx = ((e.clientX - rect.left) / rect.width) * W;
-    const cy = ((e.clientY - rect.top) / rect.height) * H;
+  function spawnFirework() {
+    const fx = VW * 0.18 + Math.random() * (VW * 0.64);
+    const fy = VH * 0.16 + Math.random() * (VH * 0.28);
+    const palette = ['#fbbf24', '#ff6b81', '#38bdf8', '#a855f7', '#fef08a'];
+    spawnBurst(fx, fy, palette[Math.floor(Math.random() * palette.length)], 26);
+  }
 
-    // 1. Check clickable coins/bills (generous 44px hit radius)
+  function spawnRain(count = 50) {
+    for (let i = 0; i < count; i++) {
+      rainDrops.push({ x: Math.random() * VW, y: Math.random() * VH, vy: 11 + Math.random() * 7, life: 130 + Math.random() * 60 });
+    }
+  }
+
+  // Mouse Parallax on AAA Room Background
+  window.addEventListener('pointermove', (e) => {
+    const nx = (e.clientX / Math.max(1, VW) - 0.5) * -18;
+    const ny = (e.clientY / Math.max(1, VH) - 0.5) * -12;
+    $('world-bg').style.transform = `translate3d(${nx}px, ${ny}px, 0)`;
+  }, { passive: true });
+
+  // Clickable Coins & Bills on Full-Screen VFX Canvas
+  vfxCv.addEventListener('pointerdown', (e) => {
+    if (!state.started || state.ended) return;
+    const cx = e.clientX, cy = e.clientY;
     let collected = 0;
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      if (Math.hypot(p.x - cx, p.y - cy) < 44) {
-        particles.splice(i, 1);
-        spawnBurst(p.x, p.y, p.kind === 'coin' ? '#fbbf24' : '#22c55e');
-        collected += (p.kind === 'coin' ? 20 : 35) * (state.feverMonths > 0 ? 2 : 1);
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      if (Math.hypot(c.x - cx, c.y - cy) < 56) {
+        coins.splice(i, 1);
+        spawnBurst(c.x, c.y, c.kind === 'coin' ? '#fbbf24' : '#22c55e', 16);
+        collected += (c.kind === 'coin' ? 25 : 40) * (state.feverMonths > 0 ? 2 : 1);
       }
     }
     if (collected > 0) {
       state.cash += collected;
       sfx.coin();
-      floatText(`+${collected}만 줍줍!`, '#fbbf24', e.clientX, e.clientY);
+      floatText(`+${collected}만 줍줍!`, '#fbbf24', cx, cy);
       addFever(4);
-      renderHUD();
-      return;
-    }
-
-    // 2. Click on Trader character -> witty quote & +1 HP (2s cooldown)
-    if (Math.hypot(cx - 480, cy - 200) < 62 && Date.now() - state.lastPetTs > 1800) {
-      state.lastPetTs = Date.now();
-      const quotes = ['존버는 승리한다!', '지금이 저점 맞지?', '펜트하우스 가즈아!', '멘탈 꽉 잡자!', '커피 수혈 필요해...'];
-      sayBubble(quotes[Math.floor(Math.random() * quotes.length)], 110);
-      state.hp = Math.min(100, state.hp + 1);
-      spawnBurst(480, 175, '#38bdf8');
-      sfx.coin();
       renderHUD();
     }
   });
 
-  function drawRoom() {
+  function renderVFX() {
     frame += 1;
-    const tier = state.houseTier;
-    const isBear = state.mood === 'bear' && state.moodTimer > 0;
-    const isBull = (state.mood === 'bull' && state.moodTimer > 0) || state.feverMonths > 0;
-    if (state.moodTimer > 0) state.moodTimer -= 1;
+    vctx.clearRect(0, 0, VW, VH);
 
-    // 1. Atmospheric Background & Seoul Skyline
-    if (tier === 0) {
-      // 신림동 고시원
-      const bg = rctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#1c1917'); bg.addColorStop(1, '#120f0e');
-      rctx.fillStyle = bg; rctx.fillRect(0, 0, W, H);
-      rctx.fillStyle = 'rgba(255,255,255,0.025)';
-      for (let x = 0; x < W; x += 44) rctx.fillRect(x, 0, 22, H);
-      // Small barred alley window
-      rctx.fillStyle = isBear ? '#0f172a' : '#172554';
-      rctx.fillRect(640, 48, 175, 110);
-      // Volumetric moonlight beam
-      const beam = rctx.createLinearGradient(640, 48, 520, 220);
-      beam.addColorStop(0, 'rgba(147,197,253,0.16)'); beam.addColorStop(1, 'rgba(147,197,253,0)');
-      rctx.fillStyle = beam;
-      rctx.beginPath(); rctx.moveTo(640, 48); rctx.lineTo(815, 158); rctx.lineTo(630, 230); rctx.lineTo(490, 158); rctx.closePath(); rctx.fill();
-      rctx.strokeStyle = '#52525b'; rctx.lineWidth = 6; rctx.strokeRect(640, 48, 175, 110);
-      rctx.beginPath(); rctx.moveTo(727, 48); rctx.lineTo(727, 158); rctx.stroke();
-      // Wall poster
-      rctx.fillStyle = '#fef3c7'; rctx.fillRect(110, 74, 134, 76);
-      rctx.fillStyle = '#b91c1c'; rctx.font = '900 16px "Noto Sans KR", sans-serif'; rctx.fillText('존버는 승리!', 128, 108);
-      rctx.fillStyle = '#1c1917'; rctx.font = '700 12px "IBM Plex Mono", monospace'; rctx.fillText('목표: 고시원 탈출', 124, 132);
-    } else if (tier === 1) {
-      // 원룸 오피스텔
-      const bg = rctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#1e293b'); bg.addColorStop(1, '#0f172a');
-      rctx.fillStyle = bg; rctx.fillRect(0, 0, W, H);
-      const wg = rctx.createLinearGradient(0, 36, 0, 185);
-      wg.addColorStop(0, '#090e1f'); wg.addColorStop(1, '#1e3a5f');
-      rctx.fillStyle = wg; rctx.fillRect(490, 38, 370, 146);
-      // Apartment silhouettes & twinkling windows
-      [505, 568, 645, 725, 790].forEach((bx, i) => {
-        const bh = 62 + (i % 3) * 28;
-        rctx.fillStyle = '#090e1a'; rctx.fillRect(bx, 184 - bh, 48, bh);
-        for (let wy = 184 - bh + 10; wy < 176; wy += 16) {
-          rctx.fillStyle = (wy + i * 7 + Math.floor(frame / 90)) % 3 !== 0 ? '#fde047' : '#38bdf8';
-          rctx.fillRect(bx + 8, wy, 8, 8);
-          if ((wy + i * 11) % 2 === 0) rctx.fillRect(bx + 28, wy, 8, 8);
-        }
-      });
-      rctx.strokeStyle = '#475569'; rctx.lineWidth = 6; rctx.strokeRect(490, 38, 370, 146);
-    } else if (tier === 2) {
-      // 한강뷰 레지던스 (남산타워 + 63빌딩 + 반포대교 자동차 불빛!)
-      const bg = rctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#070b1e'); bg.addColorStop(0.55, '#1e1b4b'); bg.addColorStop(1, '#0f172a');
-      rctx.fillStyle = bg; rctx.fillRect(0, 0, W, H);
-      // Stars
-      rctx.fillStyle = 'rgba(255,255,255,0.75)';
-      for (let i = 0; i < 30; i++) rctx.fillRect((i * 97) % W, 14 + ((i * 53) % 72), 2, 2);
-      // Namsan Seoul Tower + blinking red aviation beacon
-      rctx.fillStyle = '#38bdf8'; rctx.fillRect(212, 34, 6, 134);
-      rctx.beginPath(); rctx.arc(215, 56, 15, 0, Math.PI * 2); rctx.fill();
-      if (Math.floor(frame / 25) % 2 === 0) {
-        rctx.fillStyle = '#ff4757'; rctx.beginPath(); rctx.arc(215, 32, 4, 0, Math.PI * 2); rctx.fill();
-      }
-      // 63 Building & Lotte Tower silhouette
-      rctx.fillStyle = '#eab308'; rctx.fillRect(725, 58, 38, 114);
-      rctx.fillStyle = '#6366f1'; rctx.beginPath(); rctx.moveTo(835, 172); rctx.lineTo(850, 26); rctx.lineTo(865, 172); rctx.fill();
-      // Han River + Banpo Bridge with moving car headlights
-      rctx.fillStyle = '#0c4a6e'; rctx.fillRect(0, 158, W, 50);
-      rctx.fillStyle = 'rgba(56,189,248,0.45)';
-      for (let i = 0; i < 20; i++) rctx.fillRect(((i * 67 + frame * 0.7) % (W + 40)) - 20, 166 + (i % 3) * 10, 34, 3);
-      // Moving cars on bridge
-      for (let i = 0; i < 8; i++) {
-        const cx = (i * 130 + frame * 2.2) % (W + 40) - 20;
-        rctx.fillStyle = '#fef08a'; rctx.fillRect(cx, 155, 8, 3);
-        const rx = W - ((i * 145 + frame * 1.8) % (W + 40));
-        rctx.fillStyle = '#ff4757'; rctx.fillRect(rx, 158, 8, 3);
-      }
-      rctx.strokeStyle = 'rgba(15,23,42,0.85)'; rctx.lineWidth = 8;
-      [240, 480, 720].forEach((x) => { rctx.beginPath(); rctx.moveTo(x, 0); rctx.lineTo(x, 210); rctx.stroke(); });
-      rctx.fillStyle = '#a855f7'; rctx.fillRect(0, 0, W, 5);
-    } else {
-      // 여의도 펜트하우스 (골든 스카이라인 + 폭죽 + 홀로그램 황소)
-      const bg = rctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#1a1005'); bg.addColorStop(0.55, '#3b2009'); bg.addColorStop(1, '#120a03');
-      rctx.fillStyle = bg; rctx.fillRect(0, 0, W, H);
-      for (let i = 0; i < 16; i++) {
-        const bx = i * 62, bh = 68 + ((i * 37) % 88);
-        rctx.fillStyle = '#261406'; rctx.fillRect(bx, 206 - bh, 50, bh);
-        rctx.fillStyle = 'rgba(251,191,36,0.58)';
-        for (let wy = 206 - bh + 12; wy < 198; wy += 18) rctx.fillRect(bx + 10, wy, 30, 5);
-      }
-      // Subtle golden sparkles in night sky
-      for (let i = 0; i < 16; i++) {
-        const sx = (i * 83 + frame * 0.4) % W;
-        const sy = 25 + ((i * 47 + Math.sin(frame * 0.04 + i) * 14) % 90);
-        rctx.fillStyle = `rgba(254, 240, 138, ${0.4 + Math.sin(frame * 0.1 + i) * 0.4})`;
-        rctx.beginPath(); rctx.arc(sx, sy, 2.5, 0, Math.PI * 2); rctx.fill();
-      }
-      // Holographic Golden Bull
-      const pulse = 0.8 + Math.sin(frame * 0.08) * 0.2;
-      rctx.save();
-      rctx.globalAlpha = 0.28 * pulse; rctx.fillStyle = '#fbbf24';
-      rctx.beginPath(); rctx.arc(795, 120, 58, 0, Math.PI * 2); rctx.fill();
-      rctx.globalAlpha = 0.96; rctx.font = '62px sans-serif'; rctx.fillText('🐂', 762, 142);
-      rctx.restore();
-      rctx.fillStyle = '#fbbf24'; rctx.fillRect(0, 0, W, 6);
+    // Smooth Rolling Odometer for Net Worth
+    const targetNet = calcNetWorth();
+    if (Math.abs(targetNet - state.displayNet) > 0.5) {
+      state.displayNet += (targetNet - state.displayNet) * 0.16;
+      $('net-worth').textContent = `${fmtMan(state.displayNet)} 원`;
+    } else if (state.displayNet !== targetNet) {
+      state.displayNet = targetNet;
+      $('net-worth').textContent = `${fmtMan(targetNet)} 원`;
     }
 
-    // Bear market red alarm + lightning
-    if (isBear) {
-      const pulse = 0.14 + Math.sin(frame * 0.28) * 0.09;
-      rctx.fillStyle = `rgba(239, 68, 68, ${pulse})`; rctx.fillRect(0, 0, W, H);
-      if (frame % 35 === 0) {
-        rctx.strokeStyle = '#e0f2fe'; rctx.lineWidth = 3.5;
-        rctx.beginPath(); rctx.moveTo(695, 0); rctx.lineTo(668, 68); rctx.lineTo(710, 102); rctx.lineTo(676, 175); rctx.stroke();
+    if (state.bearTimer > 0) {
+      state.bearTimer -= 1;
+      if (state.bearTimer === 0) document.body.classList.remove('is-bear');
+      // Dramatic lightning bolt on crashes
+      if (frame % 48 === 0) {
+        vctx.save();
+        vctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+        vctx.shadowColor = '#38bdf8'; vctx.shadowBlur = 18;
+        vctx.lineWidth = 3;
+        const lx = VW * 0.25 + Math.random() * VW * 0.5;
+        vctx.beginPath();
+        vctx.moveTo(lx, 0); vctx.lineTo(lx - 26, VH * 0.18); vctx.lineTo(lx + 18, VH * 0.30); vctx.lineTo(lx - 14, VH * 0.52);
+        vctx.stroke();
+        vctx.restore();
       }
     }
 
-    // 2. Desk, RGB Keyboard & Multi-Monitors with Bloom Glow
-    const deskY = 216;
-    // Ambient monitor glow on wall behind desk
-    const glow = rctx.createRadialGradient(480, deskY - 30, 20, 480, deskY - 30, 220);
-    glow.addColorStop(0, isBear ? 'rgba(255,71,87,0.22)' : isBull ? 'rgba(251,191,36,0.24)' : 'rgba(56,189,248,0.2)');
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    rctx.fillStyle = glow; rctx.fillRect(240, 70, 480, 180);
-
-    rctx.fillStyle = tier === 3 ? '#451a03' : tier === 2 ? '#1e293b' : '#3f2e21';
-    rctx.fillRect(130, deskY, 700, 100);
-    rctx.fillStyle = tier === 3 ? '#fbbf24' : tier === 2 ? '#38bdf8' : '#5c4033';
-    rctx.fillRect(130, deskY, 700, 7);
-
-    const monCount = tier + 1;
-    const monW = 94, monH = 60;
-    const startX = 480 - ((monCount * (monW + 10) - 10) / 2);
-    for (let i = 0; i < monCount; i++) {
-      const mx = startX + i * (monW + 10), my = deskY - monH - 9;
-      rctx.fillStyle = '#475569'; rctx.fillRect(mx + monW / 2 - 6, my + monH, 12, 10);
-      rctx.fillStyle = '#070b16'; rctx.fillRect(mx, my, monW, monH);
-      rctx.strokeStyle = tier === 3 ? '#fbbf24' : '#334155'; rctx.lineWidth = 2; rctx.strokeRect(mx, my, monW, monH);
-      const asset = state.assets[ASSET_DEFS[i % ASSET_DEFS.length].id];
-      const up = asset ? asset.chg >= 0 : true;
-      rctx.strokeStyle = up ? '#ff4757' : '#38bdf8'; rctx.lineWidth = 2.2;
-      rctx.beginPath();
-      for (let px = 0; px < 10; px++) {
-        const lx = mx + 6 + px * 8.8;
-        const ly = my + 30 + Math.sin(frame * 0.09 + px + i * 2) * 15 * (up ? -1 : 1);
-        if (px === 0) rctx.moveTo(lx, ly); else rctx.lineTo(lx, ly);
-      }
-      rctx.stroke();
+    // 1. Ambient Atmospheric Motes / Golden Embers
+    const moteColor = state.feverMonths > 0 || state.houseTier === 3 ? '251,191,36' : state.houseTier === 2 ? '56,189,248' : '255,235,190';
+    for (const m of motes) {
+      m.x += m.vx; m.y += m.vy;
+      if (m.y < -10) { m.y = VH + 10; m.x = Math.random() * VW; }
+      if (m.x < -10) m.x = VW + 10;
+      if (m.x > VW + 10) m.x = -10;
+      vctx.fillStyle = `rgba(${moteColor}, ${m.a})`;
+      vctx.beginPath(); vctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); vctx.fill();
     }
 
-    // Desk Props
-    if (tier === 0) {
-      rctx.fillStyle = '#ef4444'; rctx.fillRect(205, deskY - 26, 26, 26);
-      rctx.fillStyle = '#fef3c7'; rctx.fillRect(203, deskY - 30, 30, 5);
-      rctx.strokeStyle = 'rgba(255,255,255,0.45)'; rctx.lineWidth = 2;
-      rctx.beginPath(); const sw = Math.sin(frame * 0.1) * 4;
-      rctx.moveTo(218, deskY - 34); rctx.quadraticCurveTo(218 + sw, deskY - 46, 218 - sw, deskY - 58); rctx.stroke();
-    } else if (tier === 1) {
-      rctx.fillStyle = '#78350f'; rctx.fillRect(208, deskY - 28, 18, 28);
-      rctx.fillStyle = '#22c55e'; rctx.fillRect(216, deskY - 40, 3, 14);
-    } else {
-      rctx.fillStyle = '#fbbf24'; rctx.fillRect(208, deskY - 38, 14, 38);
-      rctx.fillStyle = '#fef08a'; rctx.fillRect(211, deskY - 48, 8, 12);
-    }
-
-    // 3. Detailed Expressive Trader Character
-    const tx = 480;
-    const bob = isBull ? -Math.abs(Math.sin(frame * 0.25)) * 12 : Math.sin(frame * 0.09) * 2.5;
-    const ty = deskY + 28 + bob;
-
-    if (state.combo >= 3 || state.feverMonths > 0) {
-      rctx.save();
-      rctx.strokeStyle = 'rgba(251,191,36,0.65)'; rctx.lineWidth = 4;
-      rctx.beginPath(); rctx.arc(tx, ty - 30, 52 + Math.sin(frame * 0.2) * 5, 0, Math.PI * 2); rctx.stroke();
-      rctx.restore();
-    }
-
-    // Gaming Chair Backrest
-    rctx.fillStyle = tier >= 2 ? '#1e1b4b' : '#1e293b';
-    rctx.beginPath(); rctx.roundRect(tx - 38, ty - 42, 76, 76, 18); rctx.fill();
-    rctx.strokeStyle = tier === 3 ? '#fbbf24' : '#38bdf8'; rctx.lineWidth = 2; rctx.stroke();
-
-    // Outfit (Hoodie -> Shirt -> Suit -> Gold Tuxedo)
-    rctx.fillStyle = tier === 3 ? '#d97706' : tier === 2 ? '#1d4ed8' : tier === 1 ? '#059669' : '#64748b';
-    rctx.beginPath(); rctx.roundRect(tx - 29, ty - 14, 58, 52, 14); rctx.fill();
-    if (tier >= 2) {
-      // White shirt V + Red/Gold tie
-      rctx.fillStyle = '#f8fafc';
-      rctx.beginPath(); rctx.moveTo(tx - 10, ty - 14); rctx.lineTo(tx + 10, ty - 14); rctx.lineTo(tx, ty + 10); rctx.fill();
-      rctx.fillStyle = tier === 3 ? '#fef08a' : '#ff4757';
-      rctx.fillRect(tx - 3, ty - 10, 6, 26);
-    }
-
-    // Arms
-    rctx.strokeStyle = tier === 3 ? '#fbbf24' : '#cbd5e1'; rctx.lineWidth = 10; rctx.lineCap = 'round';
-    if (isBull) {
-      rctx.beginPath(); rctx.moveTo(tx - 24, ty - 4); rctx.lineTo(tx - 50, ty - 44); rctx.stroke();
-      rctx.beginPath(); rctx.moveTo(tx + 24, ty - 4); rctx.lineTo(tx + 50, ty - 44); rctx.stroke();
-    } else if (isBear) {
-      rctx.beginPath(); rctx.moveTo(tx - 24, ty - 4); rctx.lineTo(tx - 26, ty - 40); rctx.stroke();
-      rctx.beginPath(); rctx.moveTo(tx + 24, ty - 4); rctx.lineTo(tx + 26, ty - 40); rctx.stroke();
-    } else {
-      const tap = Math.sin(frame * 0.48) * 4;
-      rctx.beginPath(); rctx.moveTo(tx - 24, ty - 2); rctx.lineTo(tx - 34, ty + 15 + tap); rctx.stroke();
-      rctx.beginPath(); rctx.moveTo(tx + 24, ty - 2); rctx.lineTo(tx + 34, ty + 15 - tap); rctx.stroke();
-    }
-
-    // Head & Hair
-    rctx.fillStyle = '#fde68a'; rctx.beginPath(); rctx.arc(tx, ty - 40, 23, 0, Math.PI * 2); rctx.fill();
-    rctx.fillStyle = '#0f172a'; rctx.beginPath(); rctx.arc(tx, ty - 46, 23, Math.PI, Math.PI * 2); rctx.fill();
-    // Gold Crown on Penthouse Tier!
-    if (tier === 3) {
-      rctx.fillStyle = '#fbbf24';
-      rctx.beginPath();
-      rctx.moveTo(tx - 15, ty - 62); rctx.lineTo(tx - 10, ty - 76); rctx.lineTo(tx, ty - 66);
-      rctx.lineTo(tx + 10, ty - 76); rctx.lineTo(tx + 15, ty - 62); rctx.closePath(); rctx.fill();
-    }
-
-    // Face Expressions
-    if (state.combo >= 3 || state.feverMonths > 0) {
-      rctx.fillStyle = '#090d1a';
-      rctx.fillRect(tx - 17, ty - 46, 15, 9); rctx.fillRect(tx + 2, ty - 46, 15, 9); rctx.fillRect(tx - 2, ty - 43, 4, 3);
-      rctx.strokeStyle = '#0f172a'; rctx.lineWidth = 2.5;
-      rctx.beginPath(); rctx.arc(tx, ty - 33, 7, 0, Math.PI); rctx.stroke();
-    } else if (isBear) {
-      rctx.strokeStyle = '#0f172a'; rctx.lineWidth = 2.2;
-      rctx.beginPath();
-      rctx.moveTo(tx - 12, ty - 45); rctx.lineTo(tx - 6, ty - 39); rctx.moveTo(tx - 6, ty - 45); rctx.lineTo(tx - 12, ty - 39);
-      rctx.moveTo(tx + 6, ty - 45); rctx.lineTo(tx + 12, ty - 39); rctx.moveTo(tx + 12, ty - 45); rctx.lineTo(tx + 6, ty - 39);
-      rctx.stroke();
-      rctx.fillStyle = '#ef4444'; rctx.beginPath(); rctx.arc(tx, ty - 28, 5, 0, Math.PI * 2); rctx.fill();
-      rctx.fillStyle = '#38bdf8'; rctx.beginPath(); rctx.arc(tx + 26, ty - 47 + (frame % 16), 4, 0, Math.PI * 2); rctx.fill();
-    } else {
-      const blink = frame % 160 < 5;
-      rctx.fillStyle = '#0f172a';
-      if (blink) { rctx.fillRect(tx - 11, ty - 42, 6, 2); rctx.fillRect(tx + 5, ty - 42, 6, 2); }
-      else { rctx.beginPath(); rctx.arc(tx - 8, ty - 42, 3.2, 0, Math.PI * 2); rctx.fill(); rctx.beginPath(); rctx.arc(tx + 8, ty - 42, 3.2, 0, Math.PI * 2); rctx.fill(); }
-      rctx.strokeStyle = '#0f172a'; rctx.lineWidth = 2.2; rctx.beginPath();
-      if (isBull) rctx.arc(tx, ty - 34, 7, 0, Math.PI);
-      else { rctx.moveTo(tx - 5, ty - 31); rctx.lineTo(tx + 5, ty - 31); }
-      rctx.stroke();
-    }
-
-    // Speech Bubble above Trader
-    if (state.bubbleTimer > 0 && state.bubbleText) {
-      state.bubbleTimer -= 1;
-      rctx.save();
-      rctx.font = '900 13px "Noto Sans KR", sans-serif';
-      const tw = rctx.measureText(state.bubbleText).width + 24;
-      const bx = tx + 34, by = ty - 96;
-      rctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-      rctx.beginPath(); rctx.roundRect(bx, by, tw, 30, 12); rctx.fill();
-      rctx.strokeStyle = '#fbbf24'; rctx.lineWidth = 2; rctx.stroke();
-      rctx.fillStyle = '#0f172a';
-      rctx.fillText(state.bubbleText, bx + 12, by + 20);
-      rctx.restore();
-    }
-
-    // 4. Clickable Falling Coins & Bills
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life -= 1;
-      rctx.save(); rctx.translate(p.x, p.y); rctx.rotate(p.rot);
-      if (p.kind === 'coin') {
-        rctx.fillStyle = '#fbbf24'; rctx.beginPath(); rctx.arc(0, 0, 10, 0, Math.PI * 2); rctx.fill();
-        rctx.strokeStyle = '#fef08a'; rctx.lineWidth = 2.2; rctx.stroke();
-        rctx.fillStyle = '#78350f'; rctx.font = '900 10px monospace'; rctx.textAlign = 'center'; rctx.fillText('₩', 0, 3.5);
+    // 2. Clickable Glowing Coins & Bills
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      c.x += c.vx; c.y += c.vy; c.rot += c.vrot; c.life -= 1;
+      vctx.save();
+      vctx.translate(c.x, c.y);
+      vctx.rotate(c.rot);
+      if (c.kind === 'coin') {
+        vctx.shadowColor = '#fbbf24'; vctx.shadowBlur = 14;
+        vctx.fillStyle = '#fbbf24';
+        vctx.beginPath(); vctx.arc(0, 0, 14, 0, Math.PI * 2); vctx.fill();
+        vctx.strokeStyle = '#fef08a'; vctx.lineWidth = 2.5; vctx.stroke();
+        vctx.shadowBlur = 0;
+        vctx.fillStyle = '#78350f'; vctx.font = '900 13px monospace'; vctx.textAlign = 'center'; vctx.fillText('₩', 0, 4.5);
       } else {
-        rctx.fillStyle = '#22c55e'; rctx.fillRect(-13, -6, 26, 12);
-        rctx.strokeStyle = '#bbf7d0'; rctx.lineWidth = 1.6; rctx.strokeRect(-13, -6, 26, 12);
+        vctx.shadowColor = '#22c55e'; vctx.shadowBlur = 12;
+        vctx.fillStyle = '#22c55e'; vctx.fillRect(-18, -9, 36, 18);
+        vctx.strokeStyle = '#bbf7d0'; vctx.lineWidth = 2; vctx.strokeRect(-18, -9, 36, 18);
       }
-      rctx.restore();
-      if (p.life <= 0 || p.y > H + 24) particles.splice(i, 1);
+      vctx.restore();
+      if (c.life <= 0 || c.y > VH + 30) coins.splice(i, 1);
     }
 
-    // Click Burst Sparks
+    // 3. Sparks & Fireworks
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
-      s.x += s.vx; s.y += s.vy; s.life -= 1;
-      rctx.fillStyle = s.color;
-      rctx.globalAlpha = Math.max(0, s.life / 26);
-      rctx.beginPath(); rctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2); rctx.fill();
-      rctx.globalAlpha = 1;
+      s.x += s.vx; s.y += s.vy; s.vy += 0.08; s.life -= 1;
+      vctx.fillStyle = s.color;
+      vctx.globalAlpha = Math.max(0, s.life / 32);
+      vctx.beginPath(); vctx.arc(s.x, s.y, 3.6, 0, Math.PI * 2); vctx.fill();
+      vctx.globalAlpha = 1;
       if (s.life <= 0) sparks.splice(i, 1);
     }
 
-    // Crash Rain
-    rctx.strokeStyle = 'rgba(147, 197, 253, 0.55)'; rctx.lineWidth = 2;
+    // 4. Crash Rain
+    vctx.strokeStyle = 'rgba(147, 197, 253, 0.5)'; vctx.lineWidth = 2;
     for (let i = rainDrops.length - 1; i >= 0; i--) {
       const r = rainDrops[i];
-      r.y += r.vy; r.x -= 1.6; r.life -= 1;
-      rctx.beginPath(); rctx.moveTo(r.x, r.y); rctx.lineTo(r.x - 4, r.y + 15); rctx.stroke();
-      if (r.y > H) { r.y = -10; r.x = Math.random() * W; }
+      r.y += r.vy; r.x -= 2.2; r.life -= 1;
+      vctx.beginPath(); vctx.moveTo(r.x, r.y); vctx.lineTo(r.x - 5, r.y + 18); vctx.stroke();
+      if (r.y > VH) { r.y = -12; r.x = Math.random() * VW; }
       if (r.life <= 0) rainDrops.splice(i, 1);
     }
 
-    if (state.flashAlpha > 0) {
-      rctx.fillStyle = state.flashColor; rctx.globalAlpha = state.flashAlpha;
-      rctx.fillRect(0, 0, W, H); rctx.globalAlpha = 1;
-      state.flashAlpha = Math.max(0, state.flashAlpha - 0.035);
-    }
-
-    // 10-Year Progress Bar
-    const prog = Math.min(1, state.month / TOTAL_MONTHS);
-    rctx.fillStyle = 'rgba(0,0,0,0.6)'; rctx.fillRect(0, H - 8, W, 8);
-    const pg = rctx.createLinearGradient(0, 0, W, 0);
-    pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.5, '#a855f7'); pg.addColorStop(1, '#fbbf24');
-    rctx.fillStyle = pg; rctx.fillRect(0, H - 8, W * prog, 8);
-
-    requestAnimationFrame(drawRoom);
+    requestAnimationFrame(renderVFX);
   }
 
   // ---------- Realtime Game Loop ----------
@@ -1221,7 +1007,6 @@
 
   // ---------- Controls & Keyboard Shortcuts ----------
   function bindControls() {
-    // Starter Perk Selection
     $('perk-grid').onclick = (e) => {
       const card = e.target.closest('.perk-card');
       if (!card) return;
@@ -1230,7 +1015,6 @@
       sfx.buy();
     };
 
-    // Bet Size Toggle
     document.querySelectorAll('.bet-btn').forEach((btn) => {
       btn.onclick = () => {
         state.betPct = parseFloat(btn.dataset.pct);
@@ -1254,16 +1038,9 @@
       $('btn-spd').textContent = `${state.speed}×`;
       sfx.skill();
     };
-    $('btn-bgm').onclick = () => {
-      const on = Audio.toggleBGM();
-      $('btn-bgm').textContent = on ? '🎵' : '🔕';
-    };
-    $('btn-sound').onclick = () => {
-      const on = Audio.toggleSFX();
-      $('btn-sound').textContent = on ? '🔊' : '🔇';
-    };
+    $('btn-bgm').onclick = () => { $('btn-bgm').textContent = Audio.toggleBGM() ? '🎵' : '🔕'; };
+    $('btn-sound').onclick = () => { $('btn-sound').textContent = Audio.toggleSFX() ? '🔊' : '🔇'; };
 
-    // Keyboard shortcuts: Space (pause), 1-5 (quick buy)
     window.addEventListener('keydown', (e) => {
       if (!state.started || state.ended || !$('dilemma-overlay').hidden) return;
       if (e.code === 'Space') { e.preventDefault(); $('btn-pause').click(); }
@@ -1273,7 +1050,6 @@
       }
     });
 
-    // Skills
     $('sk-insider').onclick = () => {
       if (!state.started || state.ended || state.insiderCd > 0) return;
       const nextEv = EVENTS.find((e) => e.m > state.month);
@@ -1282,7 +1058,7 @@
       if (nextEv) {
         const msg = `🔮 [찌라시] ${nextEv.m - state.month}개월 뒤: ${nextEv.text}`;
         showToast(msg); setBreaking(nextEv.type, msg);
-        sayBubble(`${nextEv.m - state.month}개월 뒤 큰 거 온다!`);
+        sayComm(`${nextEv.m - state.month}개월 뒤 대형 이벤트 예고!`);
       } else {
         showToast('🔮 [찌라시] 남은 대형 쇼크 없음! 2026 결산까지 안전 운행!');
       }
@@ -1297,7 +1073,7 @@
       state.shieldMonths += dur;
       sfx.skill();
       showToast(`🛡️ 폭락 방어막 +${dur}개월 가동!`);
-      sayBubble('방어막 장착 완료!');
+      sayComm('폭락 방어막 장착 완료!');
       renderHUD();
     };
 
@@ -1307,8 +1083,8 @@
       state.cash -= 150;
       state.hp = Math.min(100, state.hp + 30);
       sfx.skill();
-      floatText('☕ 멘탈 +30!', '#22c55e', window.innerWidth * 0.5, 150);
-      sayBubble('아이스 아메리카노 수혈!');
+      floatText('☕ 멘탈 +30!', '#22c55e', window.innerWidth * 0.5, 160);
+      sayComm('아이스 아메리카노 수혈! 멘탈 회복!');
       renderHUD();
     };
 
@@ -1316,13 +1092,11 @@
       if (!state.started || state.ended) return;
       const mult = state.perk === 'beast' ? 2.5 : 1.5;
       const maxDebt = Math.max(2000, Math.round(calcNetWorth() * mult));
-      if (state.debt + 1000 > maxDebt) {
-        showToast(`🏦 대출 한도(${fmtMan(maxDebt)}) 초과!`); sfx.crash(); return;
-      }
+      if (state.debt + 1000 > maxDebt) { showToast(`🏦 대출 한도(${fmtMan(maxDebt)}) 초과!`); sfx.crash(); return; }
       state.cash += 1000; state.debt += 1000;
       sfx.buy();
-      floatText('🏦 +1,000만 영끌!', '#a855f7', window.innerWidth * 0.5, 165);
-      sayBubble('영혼까지 끌어모은다!');
+      floatText('🏦 +1,000만 영끌!', '#a855f7', window.innerWidth * 0.5, 170);
+      sayComm('영혼까지 끌어모은다!! +1,000만!');
       renderHUD();
     };
 
@@ -1332,7 +1106,7 @@
       if (pay <= 0) { showToast('💵 상환할 현금이 부족합니다.'); return; }
       state.cash -= pay; state.debt -= pay;
       sfx.skill();
-      floatText(`💸 대출 -${fmtMan(pay)}`, '#38bdf8', window.innerWidth * 0.5, 165);
+      floatText(`💸 대출 -${fmtMan(pay)}`, '#38bdf8', window.innerWidth * 0.5, 170);
       renderHUD();
     };
 
@@ -1346,8 +1120,8 @@
       if (sold <= 0) { showToast('보유 중인 종목이 없습니다.'); return; }
       state.cash += sold;
       sfx.sell(); spawnCoins(24);
-      floatText(`💰 ${fmtMan(sold)} 전량 익절!`, '#fbbf24', window.innerWidth * 0.5, 165);
-      sayBubble('전량 현금화 완료!!');
+      floatText(`💰 ${fmtMan(sold)} 전량 익절!`, '#fbbf24', window.innerWidth * 0.5, 170);
+      sayComm('전량 현금화 완료!!');
       renderHUD(); renderMarketCards();
     };
   }
@@ -1358,6 +1132,6 @@
   bindControls();
   renderHUD();
   renderMarketCards();
-  requestAnimationFrame(drawRoom);
+  requestAnimationFrame(renderVFX);
   requestAnimationFrame(gameLoop);
 })();

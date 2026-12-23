@@ -3,17 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>2016 → 2026 영끌 투자 생존기 — AAA Arcade Edition</title>
+  <title>2016 → 2026 영끌 투자 생존기 — AAA Studio Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=aaa1">
+  <link rel="stylesheet" href="./styles.css?v=aaa2">
 </head>
 <body>
+  <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
+  <div class="world-bg" id="world-bg" aria-hidden="true">
+    <div class="world-layer is-active" id="bg-0" style="background-image:url('./assets/room-0.jpg')"></div>
+    <div class="world-layer" id="bg-1" style="background-image:url('./assets/room-1.jpg')"></div>
+    <div class="world-layer" id="bg-2" style="background-image:url('./assets/room-2.jpg')"></div>
+    <div class="world-layer" id="bg-3" style="background-image:url('./assets/room-3.jpg')"></div>
+    <div class="world-vignette"></div>
+    <div class="world-mood-tint" id="world-tint"></div>
+  </div>
+
+  <!-- LAYER 1: FULL-SCREEN TRANSPARENT RETINA VFX & CLICKABLE COIN CANVAS -->
+  <canvas id="vfx-canvas"></canvas>
+
+  <!-- FLOATING COMBAT NUMBERS & TOASTS -->
   <div id="fx-layer" aria-hidden="true"></div>
   <div id="toast-box" aria-live="polite"></div>
 
-  <!-- PERSONA-STYLE BREAKING CUT-IN BANNER -->
+  <!-- PERSONA-STYLE DIAGONAL EVENT CUT-IN -->
   <div class="cutin" id="cutin" hidden aria-hidden="true">
     <div class="cutin__band">
       <span class="cutin__kicker mono" id="cutin-kicker">BREAKING SHOCK</span>
@@ -21,7 +35,7 @@
     </div>
   </div>
 
-  <!-- ACHIEVEMENT UNLOCK TOAST -->
+  <!-- TROPHY ACHIEVEMENT BANNER -->
   <div class="ach-banner" id="ach-banner" hidden>
     <span class="ach-ico">🏆</span>
     <div>
@@ -30,90 +44,102 @@
     </div>
   </div>
 
-  <!-- AAA GAME CABINET -->
-  <div class="cabinet" id="game-root">
+  <!-- LAYER 2: FULL-VIEWPORT AAA GAME HUD SHELL -->
+  <div class="game-shell" id="game-root">
     <!-- TOP CINEMATIC HUD -->
-    <header class="hud-bar">
-      <div class="hud-left">
-        <span class="badge-date mono" id="hud-date">2016.01</span>
-        <span class="badge-house" id="hud-house">🏚️ 신림동 고시원</span>
-        <span class="badge-perk" id="hud-perk">🧠 애널리스트</span>
-      </div>
-      <div class="hud-mid">
-        <div class="meter-wrap" title="멘탈 HP (0이면 강제 은퇴)">
-          <span class="meter-lbl">❤️ 멘탈</span>
-          <div class="meter-track"><span class="meter-fill hp-fill" id="hp-fill" style="width:100%"></span></div>
-          <span class="mono meter-num" id="hp-num">100</span>
+    <header class="top-hud">
+      <div class="hud-cluster">
+        <div class="date-chip mono">
+          <span id="hud-date">2016.01</span>
+          <div class="year-prog"><span id="year-prog-fill" style="width:0%"></span></div>
         </div>
-        <div class="meter-wrap" title="피버 게이지 (100% 시 골든 피버 발동!)">
-          <span class="meter-lbl">🔥 피버</span>
-          <div class="meter-track"><span class="meter-fill fever-fill" id="fever-fill" style="width:0%"></span></div>
-          <span class="mono meter-num" id="fever-num">0%</span>
-        </div>
+        <span class="house-chip" id="hud-house">🏚️ 신림동 고시원</span>
+        <span class="perk-chip" id="hud-perk">🧠 애널리스트</span>
       </div>
-      <div class="hud-right">
-        <button class="gbtn gbtn--sm" id="btn-pause" type="button" title="일시정지 (Space)">⏸</button>
-        <button class="gbtn gbtn--sm" id="btn-spd" type="button" title="배속 전환">1×</button>
-        <button class="gbtn gbtn--sm" id="btn-bgm" type="button" title="BGM ON/OFF">🎵</button>
-        <button class="gbtn gbtn--sm" id="btn-sound" type="button" title="효과음 ON/OFF">🔊</button>
-      </div>
-    </header>
 
-    <!-- LIVING RETINA 2D SEOUL & TRADER STAGE -->
-    <section class="stage-wrap" id="stage-wrap">
-      <canvas id="room-canvas"></canvas>
-
-      <div class="stage-overlay-top">
-        <div class="net-box">
-          <span class="net-lbl">TOTAL NET WORTH</span>
-          <strong class="net-big mono" id="net-worth">1,000만 원</strong>
+      <div class="net-hero">
+        <span class="net-kicker mono">TOTAL NET WORTH</span>
+        <div class="net-row">
+          <strong class="net-val mono" id="net-worth">1,000만 원</strong>
           <span class="net-roi mono" id="net-roi">+0.0%</span>
         </div>
-        <div class="cash-box mono">
+        <div class="net-sub mono">
           <span>💵 현금 <strong id="cash-val">1,000만</strong></span>
           <span>🏦 대출 <strong id="debt-val" style="color:#60a5fa">0원</strong></span>
           <span class="combo-pill" id="combo-pill" hidden>🔥 3 COMBO!</span>
         </div>
       </div>
 
-      <!-- INTERACTIVE HINT -->
-      <div class="stage-hint mono" id="stage-hint">💡 떨어지는 금화/지폐를 클릭해 보너스 현금 획득!</div>
+      <div class="hud-cluster hud-right">
+        <div class="bars-stack">
+          <div class="meter-row" title="멘탈 HP (0이면 강제 은퇴)">
+            <span class="m-lbl">❤️ 멘탈</span>
+            <div class="m-track"><span class="m-fill hp-fill" id="hp-fill" style="width:100%"></span></div>
+            <span class="mono m-num" id="hp-num">100</span>
+          </div>
+          <div class="meter-row" title="피버 게이지 (100% 시 골든 피버 발동!)">
+            <span class="m-lbl">🔥 피버</span>
+            <div class="m-track"><span class="m-fill fever-fill" id="fever-fill" style="width:0%"></span></div>
+            <span class="mono m-num" id="fever-num">0%</span>
+          </div>
+        </div>
+        <div class="ctrl-btns">
+          <button class="gbtn gbtn--sm" id="btn-pause" type="button" title="일시정지 (Space)">⏸</button>
+          <button class="gbtn gbtn--sm" id="btn-spd" type="button" title="배속 전환">1×</button>
+          <button class="gbtn gbtn--sm" id="btn-bgm" type="button" title="BGM ON/OFF">🎵</button>
+          <button class="gbtn gbtn--sm" id="btn-sound" type="button" title="효과음 ON/OFF">🔊</button>
+        </div>
+      </div>
+    </header>
 
-      <!-- BREAKING NEWS TICKER -->
+    <!-- CENTER OPEN VIEWPORT (REVEALS FULL AAA ARTWORK + CLICKABLE COINS + RADIO COMM) -->
+    <main class="center-stage">
+      <div class="comm-box" id="comm-box" hidden>
+        <span class="comm-tag mono">📡 TRADER LOG</span>
+        <strong class="comm-txt" id="comm-txt">2016년 입장! 고시원 탈출 가즈아!</strong>
+      </div>
+      <div class="coin-hint mono">✨ 떨어지는 금화/지폐를 클릭해 보너스 현금을 주우세요!</div>
+    </main>
+
+    <!-- BOTTOM DOCKED COMMAND & BALATRO FOIL DECK -->
+    <footer class="bottom-dock">
+      <!-- BREAKING NEWS RIBBON -->
       <div class="breaking-bar" id="breaking-bar">
         <span class="breaking-tag">LIVE NEWS</span>
         <span class="breaking-txt" id="breaking-txt">2016년 새해! 1,000만 원으로 신림동 고시원 탈출을 시작하세요!</span>
       </div>
-    </section>
 
-    <!-- TACTICAL ACTION & BUY-SIZE DECK -->
-    <section class="action-bar">
-      <div class="action-deck">
-        <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 찌라시 <small id="cd-in">READY</small></button>
-        <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 방어막 <small>-100만</small></button>
-        <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈+30 <small>-150만</small></button>
-        <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 영끌 +1천만</button>
-        <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출상환</button>
-        <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량익절</button>
+      <!-- SKILLS & BET SIZE ROW -->
+      <div class="action-bar">
+        <div class="action-deck">
+          <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 찌라시 <small id="cd-in">READY</small></button>
+          <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 방어막 <small>-100만</small></button>
+          <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈+30 <small>-150만</small></button>
+          <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 영끌 +1천만</button>
+          <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출상환</button>
+          <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량익절</button>
+        </div>
+        <div class="bet-toggle" role="group" aria-label="매수 비중 선택">
+          <span class="bet-lbl mono">매수비중</span>
+          <button class="bet-btn" data-pct="0.25" type="button">25%</button>
+          <button class="bet-btn is-active" data-pct="0.5" type="button">50%</button>
+          <button class="bet-btn" data-pct="1" type="button">풀매수</button>
+        </div>
       </div>
-      <div class="bet-toggle" role="group" aria-label="매수 비중 선택">
-        <span class="bet-lbl mono">매수비중</span>
-        <button class="bet-btn" data-pct="0.25" type="button">25%</button>
-        <button class="bet-btn is-active" data-pct="0.5" type="button">50%</button>
-        <button class="bet-btn" data-pct="1" type="button">풀매수</button>
-      </div>
-    </section>
 
-    <!-- BALATRO-STYLE FOIL ASSET DECK (5 LIVE CARDS) -->
-    <section class="market-deck" id="market-deck"></section>
+      <!-- 5 FOIL ASSET TRADING CARDS -->
+      <section class="market-deck" id="market-deck"></section>
+    </footer>
   </div>
 
-  <!-- AAA TITLE & ROGUELIKE PERK SELECTOR OVERLAY -->
-  <div class="overlay" id="start-overlay">
-    <div class="start-card">
-      <span class="start-kicker mono">2016 — 2026 AAA SURVIVAL ARCADE</span>
-      <h1 class="start-title">고시원 탈출!<br><span>영끌 투자 생존기</span></h1>
-      <p class="start-desc">실시간 10년 장세, 살아 움직이는 서울 야경과 트레이더 룸, 콤보 피버!<br>당신의 투자 성향(스타터 특성)을 고르고 2016년으로 입장하세요.</p>
+  <!-- FULL-SCREEN CINEMATIC TITLE SCREEN WITH KEY ART -->
+  <div class="title-screen" id="start-overlay">
+    <div class="title-bg" style="background-image:url('./assets/title-hero.jpg')"></div>
+    <div class="title-vignette"></div>
+    <div class="title-content">
+      <span class="title-kicker mono">2016 — 2026 AAA REALTIME SURVIVAL GAME</span>
+      <h1 class="title-logo">고시원 탈출!<br><span>영끌 투자 생존기</span></h1>
+      <p class="title-desc">종잣돈 1,000만 원으로 실시간 10년 장세를 뚫고<br>신림동 고시원에서 여의도 펜트하우스까지 정복하세요.</p>
 
       <div class="perk-grid" id="perk-grid">
         <button class="perk-card is-selected" data-perk="analyst" type="button">
@@ -124,7 +150,7 @@
         <button class="perk-card" data-perk="beast" type="button">
           <span class="perk-ico">🔥</span>
           <strong>야수의 심장</strong>
-          <small>대출 한도 2.5배 · 급등장 피버 게이지 1.5배</small>
+          <small>대출 한도 2.5배 · 급등장 피버 충전 1.5배</small>
         </button>
         <button class="perk-card" data-perk="diamond" type="button">
           <span class="perk-ico">🛡️</span>
@@ -133,27 +159,27 @@
         </button>
       </div>
 
-      <button class="gbtn gbtn--start" id="btn-play" type="button">▶ GAME START (2016년 입장)</button>
+      <button class="gbtn gbtn--start" id="btn-play" type="button">▶ PRESS START · 2016년 입장</button>
     </div>
   </div>
 
   <!-- REIGNS-STYLE EMERGENCY DILEMMA MODAL -->
   <div class="overlay" id="dilemma-overlay" hidden>
     <div class="dil-card">
-      <span class="dil-kicker mono">⚡ EMERGENCY DILEMMA (TIME PAUSED)</span>
+      <span class="dil-kicker mono">⚡ EMERGENCY DILEMMA · TIME PAUSED</span>
       <h2 class="dil-title" id="dil-title"></h2>
       <p class="dil-desc" id="dil-desc"></p>
       <div class="dil-actions" id="dil-actions"></div>
     </div>
   </div>
 
-  <!-- FINAL / GAME OVER REPORT MODAL -->
+  <!-- FINAL / GAME OVER MODAL -->
   <div class="overlay" id="end-overlay" hidden>
-    <div class="start-card">
-      <span class="start-kicker mono" id="end-kicker">2026 FINAL RESULT</span>
+    <div class="dil-card">
+      <span class="dil-kicker mono" id="end-kicker">2026 FINAL RESULT</span>
       <div class="end-grade mono" id="end-grade">S</div>
-      <h2 class="start-title" id="end-title" style="font-size:1.85rem"></h2>
-      <p class="start-desc" id="end-sub"></p>
+      <h2 class="title-logo" id="end-title" style="font-size:1.95rem;margin:8px 0"></h2>
+      <p class="dil-desc" id="end-sub"></p>
       <div class="end-stats mono">
         <div><span>최종 순자산</span><strong id="e-net"></strong></div>
         <div><span>최종 주거지</span><strong id="e-house"></strong></div>
@@ -167,7 +193,7 @@
     </div>
   </div>
 
-  <script src="./audio.js?v=aaa1"></script>
-  <script src="./app.js?v=aaa1"></script>
+  <script src="./audio.js?v=aaa2"></script>
+  <script src="./app.js?v=aaa2"></script>
 </body>
 </html>
