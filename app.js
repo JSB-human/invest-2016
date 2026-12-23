@@ -561,6 +561,10 @@
   }
 
   // ---------- Market Cards ----------
+  const BADGE = {
+    kospi: 'K', nasdaq: 'N', btc: '₿', bond: '$',
+    apt: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M4 21V7l8-4v18zm9 0V9h7v12zM6.500 9v2h3V9zm0 4v2h3v-2zm0 4v2h3v-2zm9-5v2h2v-2zm0 4v2h2v-2z"/></svg>'
+  };
   function buildMarketCards() {
     const deck = $('market-deck');
     deck.innerHTML = '';
@@ -569,6 +573,7 @@
       card.className = 'acard';
       card.id = `card-${def.id}`;
       card.innerHTML = `
+        <span class="badge badge--${def.id}" aria-hidden="true">${BADGE[def.id]}</span>
         <div class="acard__top">
           <span class="acard__name" id="nm-${def.id}">${def.name}</span>
           <div>
@@ -1299,6 +1304,8 @@
     }
 
     saveHallOfFame(net, grade, house.short);
+    $('end-hero').style.backgroundImage = `url('./assets/room-${house.tier}.jpg')`;
+    $('end-hero').classList.toggle('is-lost', reason !== 'win');
     $('end-kicker').textContent = kicker;
     $('end-grade').textContent = grade;
     $('end-title').textContent = title;
