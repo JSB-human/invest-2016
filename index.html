@@ -3,44 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>2016 → 2026 영끌 생존기 — 리얼타임 투자 아케이드</title>
+  <title>2016 → 2026 영끌 투자 생존기 — AAA Arcade Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=game2">
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=aaa1">
 </head>
 <body>
   <div id="fx-layer" aria-hidden="true"></div>
   <div id="toast-box" aria-live="polite"></div>
 
-  <!-- GAME CABINET WRAPPER -->
+  <!-- PERSONA-STYLE BREAKING CUT-IN BANNER -->
+  <div class="cutin" id="cutin" hidden aria-hidden="true">
+    <div class="cutin__band">
+      <span class="cutin__kicker mono" id="cutin-kicker">BREAKING SHOCK</span>
+      <strong class="cutin__title" id="cutin-title">2020 코로나 서킷브레이커!</strong>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENT UNLOCK TOAST -->
+  <div class="ach-banner" id="ach-banner" hidden>
+    <span class="ach-ico">🏆</span>
+    <div>
+      <small class="mono">ACHIEVEMENT UNLOCKED</small>
+      <strong id="ach-title">고시원 탈출!</strong>
+    </div>
+  </div>
+
+  <!-- AAA GAME CABINET -->
   <div class="cabinet" id="game-root">
-    <!-- TOP ARCADE HUD -->
+    <!-- TOP CINEMATIC HUD -->
     <header class="hud-bar">
       <div class="hud-left">
         <span class="badge-date mono" id="hud-date">2016.01</span>
         <span class="badge-house" id="hud-house">🏚️ 신림동 고시원</span>
+        <span class="badge-perk" id="hud-perk">🧠 애널리스트</span>
       </div>
       <div class="hud-mid">
-        <div class="hp-wrap" title="멘탈 HP (0이면 강제 은퇴)">
-          <span class="hp-lbl">❤️ 멘탈</span>
-          <div class="hp-track"><span class="hp-fill" id="hp-fill" style="width:100%"></span></div>
-          <span class="mono hp-num" id="hp-num">100</span>
+        <div class="meter-wrap" title="멘탈 HP (0이면 강제 은퇴)">
+          <span class="meter-lbl">❤️ 멘탈</span>
+          <div class="meter-track"><span class="meter-fill hp-fill" id="hp-fill" style="width:100%"></span></div>
+          <span class="mono meter-num" id="hp-num">100</span>
+        </div>
+        <div class="meter-wrap" title="피버 게이지 (100% 시 골든 피버 발동!)">
+          <span class="meter-lbl">🔥 피버</span>
+          <div class="meter-track"><span class="meter-fill fever-fill" id="fever-fill" style="width:0%"></span></div>
+          <span class="mono meter-num" id="fever-num">0%</span>
         </div>
       </div>
       <div class="hud-right">
-        <button class="gbtn gbtn--sm" id="btn-pause" type="button">⏸</button>
-        <button class="gbtn gbtn--sm" id="btn-spd" type="button">1×</button>
-        <button class="gbtn gbtn--sm" id="btn-sound" type="button">🔊</button>
+        <button class="gbtn gbtn--sm" id="btn-pause" type="button" title="일시정지 (Space)">⏸</button>
+        <button class="gbtn gbtn--sm" id="btn-spd" type="button" title="배속 전환">1×</button>
+        <button class="gbtn gbtn--sm" id="btn-bgm" type="button" title="BGM ON/OFF">🎵</button>
+        <button class="gbtn gbtn--sm" id="btn-sound" type="button" title="효과음 ON/OFF">🔊</button>
       </div>
     </header>
 
-    <!-- LIVING 2D TRADER ROOM & SKYLINE CANVAS -->
-    <section class="stage-wrap">
-      <canvas id="room-canvas" width="960" height="300"></canvas>
+    <!-- LIVING RETINA 2D SEOUL & TRADER STAGE -->
+    <section class="stage-wrap" id="stage-wrap">
+      <canvas id="room-canvas"></canvas>
+
       <div class="stage-overlay-top">
         <div class="net-box">
-          <span class="net-lbl">TOTAL ASSET</span>
+          <span class="net-lbl">TOTAL NET WORTH</span>
           <strong class="net-big mono" id="net-worth">1,000만 원</strong>
           <span class="net-roi mono" id="net-roi">+0.0%</span>
         </div>
@@ -50,71 +75,99 @@
           <span class="combo-pill" id="combo-pill" hidden>🔥 3 COMBO!</span>
         </div>
       </div>
-      <!-- BREAKING NEWS MARQUEE BANNER -->
+
+      <!-- INTERACTIVE HINT -->
+      <div class="stage-hint mono" id="stage-hint">💡 떨어지는 금화/지폐를 클릭해 보너스 현금 획득!</div>
+
+      <!-- BREAKING NEWS TICKER -->
       <div class="breaking-bar" id="breaking-bar">
-        <span class="breaking-tag">BREAKING</span>
-        <span class="breaking-txt" id="breaking-txt">2016년 새해! 1,000만 원으로 고시원 탈출을 시작하세요!</span>
+        <span class="breaking-tag">LIVE NEWS</span>
+        <span class="breaking-txt" id="breaking-txt">2016년 새해! 1,000만 원으로 신림동 고시원 탈출을 시작하세요!</span>
       </div>
     </section>
 
-    <!-- ACTIVE SKILLS & LOAN ARCADE DECK -->
-    <section class="action-deck">
-      <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 찌라시 <small id="cd-in">READY</small></button>
-      <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 방어막 <small>-100만</small></button>
-      <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈+30 <small>-150만</small></button>
-      <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 영끌 +1천만</button>
-      <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출상환</button>
-      <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량익절</button>
+    <!-- TACTICAL ACTION & BUY-SIZE DECK -->
+    <section class="action-bar">
+      <div class="action-deck">
+        <button class="gbtn gbtn--gold" id="sk-insider" type="button">🔮 찌라시 <small id="cd-in">READY</small></button>
+        <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">🛡️ 방어막 <small>-100만</small></button>
+        <button class="gbtn gbtn--green" id="sk-rest" type="button">☕ 멘탈+30 <small>-150만</small></button>
+        <button class="gbtn gbtn--purple" id="btn-borrow" type="button">🏦 영끌 +1천만</button>
+        <button class="gbtn gbtn--slate" id="btn-repay" type="button">💸 대출상환</button>
+        <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">💰 전량익절</button>
+      </div>
+      <div class="bet-toggle" role="group" aria-label="매수 비중 선택">
+        <span class="bet-lbl mono">매수비중</span>
+        <button class="bet-btn" data-pct="0.25" type="button">25%</button>
+        <button class="bet-btn is-active" data-pct="0.5" type="button">50%</button>
+        <button class="bet-btn" data-pct="1" type="button">풀매수</button>
+      </div>
     </section>
 
-    <!-- LIVE REALTIME ASSET TRADING DECK (5 CARDS) -->
+    <!-- BALATRO-STYLE FOIL ASSET DECK (5 LIVE CARDS) -->
     <section class="market-deck" id="market-deck"></section>
   </div>
 
-  <!-- START TITLE SCREEN OVERLAY -->
+  <!-- AAA TITLE & ROGUELIKE PERK SELECTOR OVERLAY -->
   <div class="overlay" id="start-overlay">
     <div class="start-card">
-      <span class="start-kicker mono">2016 — 2026 REALTIME SURVIVAL GAME</span>
+      <span class="start-kicker mono">2016 — 2026 AAA SURVIVAL ARCADE</span>
       <h1 class="start-title">고시원 탈출!<br><span>영끌 투자 생존기</span></h1>
-      <p class="start-desc">종잣돈 1,000만 원으로 실시간으로 요동치는 10년 장세를 버텨<br>신림동 고시원에서 여의도 펜트하우스까지 올라가세요!</p>
-      <div class="start-rules">
-        <span>⚡ 실시간 시세 & 뉴스 속보</span>
-        <span>🏚️ 자산에 따라 방이 진화</span>
-        <span>💀 멘탈 0 / 마진콜 시 파산</span>
+      <p class="start-desc">실시간 10년 장세, 살아 움직이는 서울 야경과 트레이더 룸, 콤보 피버!<br>당신의 투자 성향(스타터 특성)을 고르고 2016년으로 입장하세요.</p>
+
+      <div class="perk-grid" id="perk-grid">
+        <button class="perk-card is-selected" data-perk="analyst" type="button">
+          <span class="perk-ico">🧠</span>
+          <strong>여의도 애널리스트</strong>
+          <small>찌라시 쿨타임 50% 단축 · 방어막 지속 +2개월</small>
+        </button>
+        <button class="perk-card" data-perk="beast" type="button">
+          <span class="perk-ico">🔥</span>
+          <strong>야수의 심장</strong>
+          <small>대출 한도 2.5배 · 급등장 피버 게이지 1.5배</small>
+        </button>
+        <button class="perk-card" data-perk="diamond" type="button">
+          <span class="perk-ico">🛡️</span>
+          <strong>다이아몬드 핸즈</strong>
+          <small>폭락장 멘탈 피해 40% 감소 · 매월 월급 +30만</small>
+        </button>
       </div>
-      <button class="gbtn gbtn--start" id="btn-play" type="button">▶ 게임 시작 (2016년 입장)</button>
+
+      <button class="gbtn gbtn--start" id="btn-play" type="button">▶ GAME START (2016년 입장)</button>
     </div>
   </div>
 
-  <!-- REIGNS-STYLE DILEMMA POPUP (AUTO-PAUSES GAME) -->
+  <!-- REIGNS-STYLE EMERGENCY DILEMMA MODAL -->
   <div class="overlay" id="dilemma-overlay" hidden>
     <div class="dil-card">
-      <span class="dil-kicker mono">⚡ 긴급 인생 선택지 (시간 일시정지)</span>
+      <span class="dil-kicker mono">⚡ EMERGENCY DILEMMA (TIME PAUSED)</span>
       <h2 class="dil-title" id="dil-title"></h2>
       <p class="dil-desc" id="dil-desc"></p>
       <div class="dil-actions" id="dil-actions"></div>
     </div>
   </div>
 
-  <!-- FINAL / GAME OVER MODAL -->
+  <!-- FINAL / GAME OVER REPORT MODAL -->
   <div class="overlay" id="end-overlay" hidden>
     <div class="start-card">
       <span class="start-kicker mono" id="end-kicker">2026 FINAL RESULT</span>
-      <h2 class="start-title" id="end-title" style="font-size:1.9rem"></h2>
+      <div class="end-grade mono" id="end-grade">S</div>
+      <h2 class="start-title" id="end-title" style="font-size:1.85rem"></h2>
       <p class="start-desc" id="end-sub"></p>
       <div class="end-stats mono">
         <div><span>최종 순자산</span><strong id="e-net"></strong></div>
         <div><span>최종 주거지</span><strong id="e-house"></strong></div>
         <div><span>누적 수익률</span><strong id="e-roi"></strong></div>
-        <div><span>최고 콤보</span><strong id="e-combo"></strong></div>
+        <div><span>최고 콤보 / 업적</span><strong id="e-combo"></strong></div>
       </div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
         <button class="gbtn gbtn--cyan" id="btn-png" type="button">📸 성적표 PNG 저장</button>
-        <button class="gbtn gbtn--start" id="btn-retry" type="button">↺ 2016년으로 다시 도전</button>
+        <button class="gbtn gbtn--start" id="btn-retry" type="button">↺ 다시 도전</button>
       </div>
     </div>
   </div>
 
-  <script src="./app.js?v=game2"></script>
+  <script src="./audio.js?v=aaa1"></script>
+  <script src="./app.js?v=aaa1"></script>
 </body>
 </html>
