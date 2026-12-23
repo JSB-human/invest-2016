@@ -172,9 +172,14 @@
   const state = {
     started: false,
     paused: false,
+    waitingFirstBuy: false,
     ended: false,
     perk: 'analyst',
     betPct: 0.5,
+    leverage: false,
+    fearGreed: 50,
+    inspectId: null,
+    activeOrb: null,
     speed: 1,
     month: 0,
     cash: START_CASH,
@@ -224,7 +229,8 @@
 
   function resetGame() {
     state.started = true;
-    state.paused = false;
+    state.paused = true;
+    state.waitingFirstBuy = true;
     state.ended = false;
     state.speed = 1;
     state.month = 0;
@@ -240,16 +246,15 @@
     state.insiderCd = 0;
     state.bearTimer = 0;
     state.boss = null;
+    state.leverage = false;
+    state.fearGreed = 50;
+    state.inspectId = null;
+    state.activeOrb = null;
     state.coinsPicked = 0;
     state.missionIdx = 0;
     state.relics.clear();
     state.draftedMonths.clear();
     state.displayNet = START_CASH;
-    $('boss-bar').hidden = true;
-    $('relic-overlay').hidden = true;
-    renderRelics();
-    renderMission();
-    setPortrait('bull', '📡 TRADER · READY');
     state.lastNet = START_CASH;
     state.achievements.clear();
     state.triggeredEvents.clear();
@@ -257,24 +262,33 @@
     coins.length = 0;
     sparks.length = 0;
     rainDrops.length = 0;
-    document.body.classList.remove('is-fever', 'is-bear');
+    document.body.classList.remove('is-fever', 'is-bear', 'is-lev');
+    document.body.classList.add('is-onboarding');
     setHouseBackground(0);
 
     initAssets();
     buildMarketCards();
-    setBreaking('neutral', '2016년 새해! 1,000만 원으로 신림동 고시원 탈출을 시작하세요!');
+    setBreaking('neutral', '💡 먼저 아래 5개 자산 중 원하는 종목을 [매수]하면 2016년 장세가 시작됩니다! (차트 클릭 시 상세 호가창)');
     $('hud-perk').textContent = PERKS[state.perk].badge;
     $('start-overlay').hidden = true;
     $('dilemma-overlay').hidden = true;
     $('end-overlay').hidden = true;
-    $('btn-pause').textContent = '⏸';
+    $('boss-bar').hidden = true;
+    $('relic-overlay').hidden = true;
+    $('chart-overlay').hidden = true;
+    $('flash-orb').hidden = true;
+    $('btn-lev').classList.remove('is-on');
+    $('btn-lev').textContent = '⚡ 2배 OFF';
+    $('btn-pause').textContent = '▶';
     $('btn-spd').textContent = '1×';
+    renderRelics();
+    renderMission();
 
     Audio.setMood('normal');
     Audio.startBGM();
-    sfx.bull();
-    spawnCoins(16);
-    sayComm('2016년 입장! 1,000만 원으로 신림동 고시원 탈출 가즈아!');
+    sfx.skill();
+    setPortrait('bull', '📡 STEP 1 · 첫 투자 시작');
+    $('comm-txt').textContent = '종잣돈 1,000만 원! 아래에서 원하는 종목을 먼저 [매수]하면 시간이 흐릅니다 👇';
     renderHUD();
     renderMarketCards();
   }
@@ -457,12 +471,123 @@
 
     deck.onclick = (e) => {
       const btn = e.target.closest('button[data-act]');
-      if (!btn || !state.started || state.ended) return;
-      const id = btn.dataset.id;
-      const rect = btn.getBoundingClientRect();
-      if (btn.dataset.act === 'buy') buyAsset(id, rect.left + rect.width / 2, rect.top);
-      else sellAsset(id, rect.left + rect.width / 2, rect.top);
+      if (btn) {
+        if (!state.started || state.ended) return;
+        const id = btn.dataset.id;
+        const rect = btn.getBoundingClientRect();
+        if (btn.dataset.act === 'buy') buyAsset(id, rect.left + rect.width / 2, rect.top);
+        else sellAsset(id, rect.left + rect.width / 2, rect.top);
+        return;
+      }
+      const card = e.target.closest('.acard');
+      if (card && state.started && !state.ended) {
+        openChartModal(card.id.replace('card-', ''));
+      }
     };
+  }
+
+  // ---------- Pro Candlestick & Live Orderbook Modal ----------
+  function openChartModal(id) {
+    state.inspectId = id;
+    $('chart-overlay').hidden = false;
+    renderChartModal();
+    sfx.skill();
+  }
+
+  function renderChartModal() {
+    if (!state.inspectId || $('chart-overlay').hidden) return;
+    const a = state.assets[state.inspectId];
+    if (!a) return;
+    $('cm-title').textContent = a.name;
+    $('cm-price').textContent = `${fmtMan(a.price)} 원`;
+    const pct = (a.chg * 100).toFixed(1);
+    const chgEl = $('cm-chg');
+    chgEl.textContent = `${a.chg >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
+    chgEl.style.color = a.chg >= 0 ? '#ff6b81' : '#38bdf8';
+
+    const avg = a.qty > 0 ? a.costBasis / a.qty : 0;
+    $('cm-hold').textContent = a.qty > 0
+      ? `보유 ${a.qty}주 · 평가 ${fmtMan(a.qty * a.price)} · 평단 ${fmtMan(avg)}원`
+      : '보유 0주 · 차트를 보고 타이밍을 노려보세요!';
+
+    // Draw large Pro Candlestick + Moving Average Chart
+    const cv = $('cm-canvas');
+    const ctx = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const hist = a.history;
+    let min = Infinity, max = -Infinity;
+    for (const v of hist) { if (v < min) min = v; if (v > max) max = v; }
+    if (avg > 0) { min = Math.min(min, avg); max = Math.max(max, avg); }
+    const span = Math.max(0.1, max - min);
+    const pad = 20;
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    for (let g = 0; g < 4; g++) {
+      const gy = pad + (g / 3) * (h - pad * 2);
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    // Avg buy price dashed line
+    if (avg > 0) {
+      const ay = h - pad - ((avg - min) / span) * (h - pad * 2);
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(w, ay); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.font = '700 11px "IBM Plex Mono", monospace';
+      ctx.fillText(`평단 ${fmtMan(avg)}`, 10, ay - 5);
+      ctx.restore();
+    }
+
+    // Candlesticks
+    const stepX = (w - 36) / Math.max(1, hist.length - 1);
+    for (let i = 1; i < hist.length; i++) {
+      const x = 18 + i * stepX;
+      const y1 = h - pad - ((hist[i - 1] - min) / span) * (h - pad * 2);
+      const y2 = h - pad - ((hist[i] - min) / span) * (h - pad * 2);
+      const up = hist[i] >= hist[i - 1];
+      ctx.strokeStyle = up ? '#ff4757' : '#38bdf8';
+      ctx.fillStyle = up ? '#ff4757' : '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, Math.min(y1, y2) - 6); ctx.lineTo(x, Math.max(y1, y2) + 6); ctx.stroke();
+      ctx.fillRect(x - 5, Math.min(y1, y2), 10, Math.max(3, Math.abs(y2 - y1)));
+    }
+
+    // Simulated Live Orderbook (4 asks + 4 bids)
+    const book = $('cm-book');
+    book.innerHTML = '';
+    for (let i = 4; i >= 1; i--) {
+      const p = Math.round((a.price * (1 + i * 0.008)) * 10) / 10;
+      const qty = Math.floor(15 + Math.random() * 85);
+      book.innerHTML += `<div class="ob-row ob-ask"><span class="ob-bar" style="width:${qty}%"></span><span>${fmtMan(p)}</span><span>${qty}주</span></div>`;
+    }
+    for (let i = 1; i <= 4; i++) {
+      const p = Math.max(1, Math.round((a.price * (1 - i * 0.008)) * 10) / 10);
+      const qty = Math.floor(15 + Math.random() * 85);
+      book.innerHTML += `<div class="ob-row ob-bid"><span class="ob-bar" style="width:${qty}%"></span><span>${fmtMan(p)}</span><span>${qty}주</span></div>`;
+    }
+  }
+
+  // ---------- Flash Opportunity Orbs ----------
+  const ORB_EVENTS = [
+    { txt: '공모주 따상 청약! (+450만)', run: () => { state.cash += 450; return '🎉 공모주 따상 적중! +450만 원!'; } },
+    { txt: '긴급 에어드랍 줍기! (+350만)', run: () => { state.cash += 350; addFever(18); return '🎁 에어드랍 +350만 & 피버 +18%!'; } },
+    { txt: '무료 폭락 방어막 4개월!', run: () => { state.shieldMonths += 4; return '🛡️ 무료 폭락 방어막 +4개월 장착!'; } },
+    { txt: '피버 부스터 +35% 충전!', run: () => { addFever(35); return '🔥 피버 게이지 +35% 급충전!'; } }
+  ];
+  let orbTimeout = null;
+  function spawnFlashOrb() {
+    const pick = ORB_EVENTS[Math.floor(Math.random() * ORB_EVENTS.length)];
+    state.activeOrb = pick;
+    const el = $('flash-orb');
+    $('orb-txt').textContent = pick.txt;
+    el.hidden = false;
+    sfx.alert();
+    clearTimeout(orbTimeout);
+    orbTimeout = setTimeout(() => { el.hidden = true; state.activeOrb = null; }, 5800);
   }
 
   function renderRelics() {
@@ -573,8 +698,16 @@
     a.costBasis += cost;
     sfx.buy();
     floatText(`+${qty}주 매수`, '#ff6b81', cx, cy);
+    if (state.waitingFirstBuy) {
+      state.waitingFirstBuy = false;
+      state.paused = false;
+      document.body.classList.remove('is-onboarding');
+      $('btn-pause').textContent = '⏸';
+      sayComm('좋아요! 이제 시간이 흐릅니다. [🔮 미래 뉴스]를 눌러 다음 이벤트를 미리 확인해보세요!', 'bull');
+    }
     renderHUD();
     renderMarketCards();
+    renderChartModal();
     checkMission();
   }
 
@@ -600,6 +733,7 @@
     }
     renderHUD();
     renderMarketCards();
+    renderChartModal();
     checkMission();
   }
 
@@ -722,6 +856,14 @@
       comboEl.hidden = true;
     }
 
+    // Fear & Greed Sentiment Chip
+    const fg = Math.round(state.fearGreed);
+    const fgEl = $('fg-chip');
+    fgEl.classList.remove('fear', 'greed');
+    if (fg <= 32) { fgEl.textContent = `😱 공포 ${fg}`; fgEl.classList.add('fear'); }
+    else if (fg >= 68) { fgEl.textContent = `🤑 탐욕 ${fg}`; fgEl.classList.add('greed'); }
+    else { fgEl.textContent = `😐 중립 ${fg}`; }
+
     $('cd-in').textContent = state.insiderCd > 0 ? `${state.insiderCd}개월` : 'READY';
     $('sk-insider').disabled = state.insiderCd > 0 || !state.started || state.ended;
     $('sk-hedge').innerHTML = state.shieldMonths > 0
@@ -831,13 +973,21 @@
       let chg = drift + noise;
       if (ev && ev.fx[def.id]) chg += ev.fx[def.id];
       if (state.relics.has('rocket') && chg > 0 && (def.id === 'nasdaq' || def.id === 'btc')) chg *= 1.25;
+      if (state.leverage) chg *= 1.85; // 2x Leverage Mode!
       if (state.shieldMonths > 0 && chg < 0) chg *= 0.45;
-      chg = Math.max(-0.48, Math.min(0.68, chg));
+      chg = Math.max(-0.55, Math.min(0.85, chg));
       a.price = Math.max(2, Math.round(a.price * (1 + chg) * 10) / 10);
       a.chg = (a.price - a.prevPrice) / a.prevPrice;
       a.history.push(a.price);
       if (a.history.length > 24) a.history.shift();
     }
+
+    // Update Market Fear & Greed Index (0..100)
+    const avgChg = ASSET_DEFS.reduce((acc, d) => acc + state.assets[d.id].chg, 0) / ASSET_DEFS.length;
+    state.fearGreed = Math.max(5, Math.min(98, state.fearGreed * 0.65 + (50 + avgChg * 320) * 0.35));
+
+    // Random Flash Opportunity Orb every ~14 months
+    if (state.month > 4 && state.month % 14 === 0 && !state.activeOrb) spawnFlashOrb();
 
     const net = calcNetWorth();
     const diff = net - state.lastNet;
@@ -887,6 +1037,7 @@
 
     renderHUD();
     renderMarketCards();
+    renderChartModal();
     checkMission();
 
     if (net <= 0) { endGame('margin'); return; }
@@ -1237,11 +1388,11 @@
     requestAnimationFrame(renderVFX);
   }
 
-  // ---------- Realtime Game Loop ----------
+  // ---------- Realtime Game Loop (Calm & Readable Pacing) ----------
   let lastTickTs = 0;
   function gameLoop(ts) {
     if (state.started && !state.paused && !state.ended) {
-      const interval = state.speed === 1 ? 1100 : state.speed === 2 ? 550 : 320;
+      const interval = state.speed === 1 ? 2400 : state.speed === 2 ? 1200 : 650;
       if (ts - lastTickTs >= interval) { lastTickTs = ts; stepMonth(); }
     } else {
       lastTickTs = ts;
@@ -1267,12 +1418,44 @@
       };
     });
 
+    $('btn-lev').onclick = () => {
+      state.leverage = !state.leverage;
+      $('btn-lev').classList.toggle('is-on', state.leverage);
+      $('btn-lev').textContent = state.leverage ? '🔥 2배 ON!' : '⚡ 2배 OFF';
+      document.body.classList.toggle('is-lev', state.leverage);
+      sfx.skill();
+      showToast(state.leverage ? '🔥 2배 레버리지 ON! (수익·손실 2배!)' : '⚡ 레버리지 OFF (일반 모드)');
+    };
+
+    $('flash-orb').onclick = () => {
+      if (!state.activeOrb) return;
+      const msg = state.activeOrb.run();
+      state.activeOrb = null;
+      $('flash-orb').hidden = true;
+      clearTimeout(orbTimeout);
+      sfx.levelUp();
+      spawnCoins(20);
+      spawnFirework();
+      showToast(msg);
+      sayComm(msg, 'bull');
+      renderHUD();
+      checkMission();
+    };
+
+    $('cm-close').onclick = () => { $('chart-overlay').hidden = true; state.inspectId = null; };
+    $('cm-buy').onclick = () => { if (state.inspectId) { buyAsset(state.inspectId, window.innerWidth * 0.5, window.innerHeight * 0.5); renderChartModal(); } };
+    $('cm-sell').onclick = () => { if (state.inspectId) { sellAsset(state.inspectId, window.innerWidth * 0.5, window.innerHeight * 0.5); renderChartModal(); } };
+
     $('btn-play').onclick = () => resetGame();
     $('btn-retry').onclick = () => { $('end-overlay').hidden = true; $('start-overlay').hidden = false; };
     $('btn-png').onclick = () => downloadPngReport();
 
     $('btn-pause').onclick = () => {
       if (!state.started || state.ended) return;
+      if (state.waitingFirstBuy) {
+        state.waitingFirstBuy = false;
+        document.body.classList.remove('is-onboarding');
+      }
       state.paused = !state.paused;
       $('btn-pause').textContent = state.paused ? '▶' : '⏸';
       showToast(state.paused ? '⏸ 일시정지' : '▶ 실시간 장세 재개!');
