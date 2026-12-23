@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=aaa6">
+  <link rel="stylesheet" href="./styles.css?v=aaa7">
 </head>
 <body>
   <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
@@ -59,7 +59,10 @@
       </div>
 
       <div class="net-hero">
-        <span class="net-kicker mono">내 총 순자산 (목표: 3억 펜트하우스)</span>
+        <div class="net-kicker-row mono">
+          <span class="net-kicker">내 총 순자산</span>
+          <span class="rank-pill" id="rank-pill">🐜 주린이</span>
+        </div>
         <div class="net-row">
           <strong class="net-val mono" id="net-worth">1,000만 원</strong>
           <span class="net-roi mono" id="net-roi">+0.0%</span>
@@ -266,14 +269,18 @@
         <div><span>누적 수익률</span><strong id="e-roi"></strong></div>
         <div><span>최고 콤보 / 업적</span><strong id="e-combo"></strong></div>
       </div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+      <div class="end-chart-wrap">
+        <span class="mono end-chart-lbl">📈 나의 10년 자산 성장 곡선 (2016 → 2026)</span>
+        <canvas id="end-chart" width="500" height="120"></canvas>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
         <button class="gbtn gbtn--cyan" id="btn-png" type="button">📸 성적표 PNG 저장</button>
         <button class="gbtn gbtn--start" id="btn-retry" type="button">↺ 다시 도전</button>
       </div>
     </div>
   </div>
 
-  <script src="./audio.js?v=aaa6"></script>
-  <script src="./app.js?v=aaa6"></script>
+  <script src="./audio.js?v=aaa7"></script>
+  <script src="./app.js?v=aaa7"></script>
 </body>
 </html>

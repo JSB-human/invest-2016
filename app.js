@@ -200,6 +200,7 @@
     draftedMonths: new Set(),
     displayNet: START_CASH,
     lastNet: START_CASH,
+    netHistory: [START_CASH],
     assets: {},
     achievements: new Set(),
     triggeredEvents: new Set(),
@@ -256,6 +257,7 @@
     state.draftedMonths.clear();
     state.displayNet = START_CASH;
     state.lastNet = START_CASH;
+    state.netHistory = [START_CASH];
     state.achievements.clear();
     state.triggeredEvents.clear();
     state.triggeredDilemmas.clear();
@@ -318,6 +320,14 @@
     let h = HOUSES[0];
     for (const item of HOUSES) if (net >= item.min) h = item;
     return h;
+  }
+  function getRank(net) {
+    if (net >= 100000) return '🚀 워렌 버핏 초월';
+    if (net >= 30000)  return '👑 투자의 신';
+    if (net >= 12000)  return '🦈 슈퍼개미';
+    if (net >= 5000)   return '💼 여의도 고수';
+    if (net >= 2000)   return '📈 전업 도전자';
+    return '🐜 주린이';
   }
 
   // ---------- FX, Live Character Portrait Comm, Cut-Ins, Achievements ----------
@@ -437,7 +447,7 @@
       card.id = `card-${def.id}`;
       card.innerHTML = `
         <div class="acard__top">
-          <span class="acard__name">${def.name}</span>
+          <span class="acard__name" id="nm-${def.id}">${def.name}</span>
           <div>
             <span class="acard__price mono" id="pr-${def.id}"></span>
             <span class="acard__chg mono" id="ch-${def.id}">0.0%</span>
@@ -450,7 +460,7 @@
         </div>
         <div class="acard__btns">
           <button class="tbtn tbtn--buy" data-act="buy" data-id="${def.id}" type="button">🔥 매수 [${idx + 1}]</button>
-          <button class="tbtn tbtn--sell" data-act="sell" data-id="${def.id}" type="button">💧 매도</button>
+          <button class="tbtn tbtn--sell" id="sb-${def.id}" data-act="sell" data-id="${def.id}" type="button">💧 매도</button>
         </div>
       `;
       card.addEventListener('pointermove', (e) => {
@@ -791,6 +801,14 @@
       card.classList.toggle('down', a.chg < -0.005);
       card.classList.toggle('has-pos', a.qty > 0);
 
+      // Surge / Dip instant opportunity tags
+      const nmEl = $(`nm-${def.id}`);
+      if (nmEl) {
+        const tag = a.chg >= 0.09 ? '<span class="card-tag card-tag--hot">🔥급등</span>'
+          : a.chg <= -0.08 ? '<span class="card-tag card-tag--dip">❄️저점</span>' : '';
+        nmEl.innerHTML = `${def.name}${tag}`;
+      }
+
       $(`pr-${def.id}`).textContent = `${fmtMan(a.price)}원`;
       const chEl = $(`ch-${def.id}`);
       const pct = (a.chg * 100).toFixed(1);
@@ -799,16 +817,20 @@
 
       const hdEl = $(`hd-${def.id}`);
       const pnEl = $(`pn-${def.id}`);
+      const sbEl = $(`sb-${def.id}`);
       if (a.qty > 0) {
         const val = a.qty * a.price;
-        const pnlPct = a.costBasis > 0 ? ((val - a.costBasis) / a.costBasis) * 100 : 0;
+        const profit = val - a.costBasis;
+        const pnlPct = a.costBasis > 0 ? (profit / a.costBasis) * 100 : 0;
         hdEl.textContent = `${a.qty}주 (${fmtMan(val)})`;
         pnEl.textContent = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%`;
         pnEl.style.color = pnlPct >= 0 ? '#ff6b81' : '#38bdf8';
+        if (sbEl) sbEl.textContent = profit >= 0 ? `💰 +${fmtMan(profit)}` : `💧 ${fmtMan(profit)}`;
       } else {
         hdEl.textContent = '보유 0주';
         pnEl.textContent = '-';
         pnEl.style.color = '#94a3b8';
+        if (sbEl) sbEl.textContent = '💧 매도';
       }
       renderSparkline(a);
     }
@@ -822,6 +844,8 @@
     $('hud-date').textContent = fmtDate(state.month);
     $('year-prog-fill').style.width = `${Math.min(100, (state.month / TOTAL_MONTHS) * 100)}%`;
     $('hud-house').textContent = house.name;
+    const rankEl = $('rank-pill');
+    if (rankEl) rankEl.textContent = getRank(net);
 
     const hpClamped = Math.max(0, Math.min(100, Math.round(state.hp)));
     $('hp-fill').style.width = `${hpClamped}%`;
@@ -990,6 +1014,7 @@
     if (state.month > 4 && state.month % 14 === 0 && !state.activeOrb) spawnFlashOrb();
 
     const net = calcNetWorth();
+    state.netHistory.push(Math.max(0, net));
     const diff = net - state.lastNet;
     const diffPct = state.lastNet > 0 ? diff / state.lastNet : 0;
     state.lastNet = net;
@@ -1123,7 +1148,54 @@
     $('e-house').textContent = house.name;
     $('e-roi').textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
     $('e-combo').textContent = `${state.maxCombo} COMBO · 🏆${state.achievements.size}/6`;
+    renderEndChart();
     $('end-overlay').hidden = false;
+  }
+
+  function renderEndChart() {
+    const cv = $('end-chart');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    const data = state.netHistory;
+    if (data.length < 2) return;
+
+    let min = Math.min(START_CASH * 0.5, ...data);
+    let max = Math.max(START_CASH * 1.5, ...data);
+    const span = Math.max(1, max - min);
+    const pad = 12;
+
+    // 1,000만 원 baseline dashed line
+    const baseY = h - pad - ((START_CASH - min) / span) * (h - pad * 2);
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(w, baseY); ctx.stroke();
+    ctx.restore();
+
+    // Equity line
+    let lx = 0, ly = 0;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = (i / (data.length - 1)) * (w - 16) + 8;
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      lx = x; ly = y;
+    });
+    const finalUp = data[data.length - 1] >= START_CASH;
+    ctx.strokeStyle = finalUp ? '#fbbf24' : '#38bdf8';
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+
+    ctx.lineTo(lx, h); ctx.lineTo(8, h); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, finalUp ? 'rgba(251, 191, 36, 0.35)' : 'rgba(56, 189, 248, 0.32)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad; ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
   }
 
   function downloadPngReport() {
