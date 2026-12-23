@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=aaa2">
+  <link rel="stylesheet" href="./styles.css?v=aaa3">
 </head>
 <body>
   <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
@@ -92,13 +92,31 @@
       </div>
     </header>
 
-    <!-- CENTER OPEN VIEWPORT (REVEALS FULL AAA ARTWORK + CLICKABLE COINS + RADIO COMM) -->
+    <!-- CENTER OPEN VIEWPORT (REVEALS FULL AAA ARTWORK + CRISIS BOSS + LIVE PORTRAIT COMM) -->
     <main class="center-stage">
-      <div class="comm-box" id="comm-box" hidden>
-        <span class="comm-tag mono">📡 TRADER LOG</span>
-        <strong class="comm-txt" id="comm-txt">2016년 입장! 고시원 탈출 가즈아!</strong>
+      <!-- CRISIS BOSS WAVE BAR -->
+      <div class="boss-bar" id="boss-bar" hidden>
+        <div class="boss-head mono">
+          <span class="boss-tag">⚠️ CRISIS BOSS</span>
+          <strong id="boss-name">2020 코로나 서킷브레이커</strong>
+          <span id="boss-left">4개월 버티기</span>
+        </div>
+        <div class="boss-track"><span class="boss-fill" id="boss-fill" style="width:100%"></span></div>
       </div>
-      <div class="coin-hint mono">✨ 떨어지는 금화/지폐를 클릭해 보너스 현금을 주우세요!</div>
+
+      <div class="center-bottom-row">
+        <!-- PERSONA-STYLE LIVE CHARACTER PORTRAIT + RADIO COMM -->
+        <div class="comm-box" id="comm-box">
+          <div class="portrait-frame" id="portrait-frame">
+            <img id="portrait-img" src="./assets/char-bull.jpg" alt="트레이더 캐릭터">
+          </div>
+          <div class="comm-body">
+            <span class="comm-tag mono" id="comm-tag">📡 TRADER · READY</span>
+            <strong class="comm-txt" id="comm-txt">2016년 입장! 1,000만 원으로 고시원 탈출 가즈아!</strong>
+          </div>
+        </div>
+        <div class="coin-hint mono">✨ 떨어지는 금화/지폐를 클릭해 보너스 현금을 주우세요!</div>
+      </div>
     </main>
 
     <!-- BOTTOM DOCKED COMMAND & BALATRO FOIL DECK -->
@@ -193,7 +211,7 @@
     </div>
   </div>
 
-  <script src="./audio.js?v=aaa2"></script>
-  <script src="./app.js?v=aaa2"></script>
+  <script src="./audio.js?v=aaa3"></script>
+  <script src="./app.js?v=aaa3"></script>
 </body>
 </html>

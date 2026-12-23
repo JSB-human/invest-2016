@@ -143,6 +143,12 @@
     }
   ];
 
+  const BOSS_WAVES = [
+    { m: 24, name: '2018 박상기의 난 · 코인 빙하기', dur: 3 },
+    { m: 50, name: '2020 코로나 서킷브레이커', dur: 4 },
+    { m: 76, name: '2022 루나·자이언트스텝', dur: 4 }
+  ];
+
   // ---------- Game State ----------
   const state = {
     started: false,
@@ -163,6 +169,7 @@
     shieldMonths: 0,
     insiderCd: 0,
     bearTimer: 0,
+    boss: null,
     displayNet: START_CASH,
     lastNet: START_CASH,
     assets: {},
@@ -209,7 +216,10 @@
     state.shieldMonths = 0;
     state.insiderCd = 0;
     state.bearTimer = 0;
+    state.boss = null;
     state.displayNet = START_CASH;
+    $('boss-bar').hidden = true;
+    setPortrait('bull', '📡 TRADER · READY');
     state.lastNet = START_CASH;
     state.achievements.clear();
     state.triggeredEvents.clear();
@@ -266,17 +276,23 @@
     return h;
   }
 
-  // ---------- FX, Radio Comm, Cut-Ins, Achievements ----------
-  let commTimer = null;
-  function sayComm(text) {
-    const box = $('comm-box');
+  // ---------- FX, Live Character Portrait Comm, Cut-Ins, Achievements ----------
+  function setPortrait(mood = 'bull', tagText = null) {
+    const img = $('portrait-img');
+    const tag = $('comm-tag');
+    if (img) img.src = mood === 'bear' ? './assets/char-bear.jpg' : './assets/char-bull.jpg';
+    if (tag) {
+      tag.textContent = tagText || (
+        state.feverMonths > 0 ? '🔥 TRADER · GOLDEN FEVER' :
+        mood === 'bear' ? '🚨 TRADER · CRISIS ALERT' : '📡 TRADER · BULLISH'
+      );
+    }
+  }
+
+  function sayComm(text, mood = null) {
+    const m = mood || (state.bearTimer > 0 ? 'bear' : 'bull');
+    setPortrait(m);
     $('comm-txt').textContent = text;
-    box.hidden = false;
-    box.style.animation = 'none';
-    void box.offsetWidth;
-    box.style.animation = '';
-    clearTimeout(commTimer);
-    commTimer = setTimeout(() => { box.hidden = true; }, 3200);
   }
 
   let cutinTimer = null;
@@ -393,6 +409,19 @@
           <button class="tbtn tbtn--sell" data-act="sell" data-id="${def.id}" type="button">💧 매도</button>
         </div>
       `;
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--rx', `${(0.5 - py) * 14}deg`);
+        card.style.setProperty('--ry', `${(px - 0.5) * 14}deg`);
+        card.style.setProperty('--mx', `${px * 100}%`);
+        card.style.setProperty('--my', `${py * 100}%`);
+      });
+      card.addEventListener('pointerleave', () => {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+      });
       deck.appendChild(card);
     });
 
@@ -464,6 +493,16 @@
     const up = a.chg >= 0;
 
     let lx = 0, ly = 0;
+    // Mini candlestick bars behind trend line
+    const barW = Math.max(3, (w - 16) / hist.length - 2);
+    for (let i = 1; i < hist.length; i++) {
+      const x = (i / (hist.length - 1)) * (w - 8) + 4;
+      const y1 = h - pad - ((hist[i - 1] - min) / span) * (h - pad * 2);
+      const y2 = h - pad - ((hist[i] - min) / span) * (h - pad * 2);
+      ctx.fillStyle = hist[i] >= hist[i - 1] ? 'rgba(255, 71, 87, 0.42)' : 'rgba(56, 189, 248, 0.42)';
+      ctx.fillRect(x - barW * 0.5, Math.min(y1, y2) - 1, barW, Math.max(2.5, Math.abs(y2 - y1) + 2));
+    }
+
     ctx.beginPath();
     hist.forEach((v, i) => {
       const x = (i / (hist.length - 1)) * (w - 8) + 4;
@@ -590,6 +629,34 @@
       if (state.cash < 0) { state.debt += Math.abs(state.cash); state.cash = 0; }
     }
 
+    // Boss Wave Progression & Start
+    if (state.boss) {
+      state.boss.left -= 1;
+      if (state.boss.left <= 0) {
+        const clearedName = state.boss.name;
+        state.boss = null;
+        $('boss-bar').hidden = true;
+        state.cash += 500;
+        addFever(40);
+        sfx.levelUp();
+        spawnCoins(26);
+        spawnFirework();
+        triggerCutIn('🏆 CRISIS BOSS CLEARED!', `${clearedName} 생존 보너스 +500만!`, 'gold');
+        sayComm(`${clearedName} 버텨냈다!! 보너스 +500만!`, 'bull');
+      } else {
+        $('boss-left').textContent = `${state.boss.left}개월 버티기`;
+        $('boss-fill').style.width = `${(state.boss.left / state.boss.dur) * 100}%`;
+      }
+    }
+    const newBoss = BOSS_WAVES.find((b) => b.m === state.month);
+    if (newBoss) {
+      state.boss = { ...newBoss, left: newBoss.dur };
+      $('boss-name').textContent = newBoss.name;
+      $('boss-left').textContent = `${newBoss.dur}개월 버티기`;
+      $('boss-fill').style.width = '100%';
+      $('boss-bar').hidden = false;
+    }
+
     const ev = EVENTS.find((e) => e.m === state.month && !state.triggeredEvents.has(e.m));
     if (ev) {
       state.triggeredEvents.add(ev.m);
@@ -602,7 +669,7 @@
       }
       if (ev.type === 'bull') {
         spawnCoins(20);
-        sayComm('가즈아아아!! 역대급 불장이다!!');
+        sayComm('가즈아아아!! 역대급 불장이다!!', 'bull');
         document.body.classList.remove('is-bear');
         if (state.feverMonths === 0) Audio.setMood('normal');
       } else {
@@ -610,7 +677,7 @@
         state.bearTimer = 180;
         document.body.classList.add('is-bear');
         spawnRain(55);
-        sayComm('서킷브레이커?! 구조대 언제 와...!!');
+        sayComm('서킷브레이커?! 구조대 언제 와...!!', 'bear');
         if (state.feverMonths === 0) Audio.setMood('bear');
       }
     }
