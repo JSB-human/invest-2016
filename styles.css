@@ -701,7 +701,7 @@ body.is-onboarding .market-deck .acard { border-color: var(--gold); box-shadow: 
   .center-stage { min-height: 140px; }
   .market-deck { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
 }
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) {
   /* 폰: 매수·매도가 스크롤 없이 한 화면에 들어오게 */
   .game-shell { height: 100dvh; min-height: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); gap: 6px; }
   .top-hud { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 10px; border-radius: 14px; text-align: left; }
@@ -769,7 +769,7 @@ body.is-onboarding .market-deck .acard { border-color: var(--gold); box-shadow: 
   .title-content { padding: 20px 16px; border-radius: 20px; }
   #toast-box { top: auto; bottom: 46%; right: 10px; left: 10px; max-width: none; justify-items: center; }
 }
-@media (max-width: 680px) and (max-height: 760px) {
+@media (max-width: 680px) and (max-height: 760px), (orientation: landscape) and (max-height: 500px) {
   .comm-box, .net-kicker-row, .mission-card { display: none; }
   .acard { padding: 2px 8px; }
   .tbtn { min-height: 40px; }
@@ -777,21 +777,21 @@ body.is-onboarding .market-deck .acard { border-color: var(--gold); box-shadow: 
   .action-deck .gbtn { min-height: 40px; }
   .bet-btn, .lev-btn { min-height: 34px; }
 }
-@media (max-width: 680px) and (max-height: 640px) {
+@media (max-width: 680px) and (max-height: 640px), (orientation: landscape) and (max-height: 500px) {
   .game-shell { height: auto; min-height: 100dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shake, .title-bg, .boss-bar, .flash-orb { animation: none; }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) {
   .perk-card { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
   .date-chip { padding-left: 0; }
 }
 .dil-title, .dil-desc { text-wrap: balance; word-break: keep-all; }
-@media (max-width: 680px) { .relic-btn { grid-template-columns: minmax(0, 1fr); row-gap: 3px; } }
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) { .relic-btn { grid-template-columns: minmax(0, 1fr); row-gap: 3px; } }
 #cm-close { min-height: 40px; padding: 0 14px; }
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) {
   .cutin__band { box-sizing: border-box; padding: 14px 34px; }
   .cutin__title { font-size: 1.35rem; line-height: 1.3; text-wrap: balance; word-break: keep-all; white-space: normal; }
 }
@@ -801,7 +801,7 @@ body.is-onboarding .market-deck .acard { border-color: var(--gold); box-shadow: 
 /* ==========================================================================
    겉모습 2판: 서울 야경 포스터 + 거래 단말기 한 장
    ========================================================================== */
-:root { --night: #0f1124; --sheet: #14172e; --raise: #222748; --line: rgba(206, 212, 255, 0.13); --up: #ff4d5e; --down: #57a5ff; --gold: #ffc94d; --muted: #aab0d0; }
+:root { --night: #0f1124; --sheet: #14172e; --raise: #222748; --line: rgba(206, 212, 255, 0.13); --up: #ff4d5e; --buy: #dc2f42; --down: #57a5ff; --gold: #ffc94d; --muted: #aab0d0; }
 body { background: var(--night); }
 
 /* 첫 화면 */
@@ -863,7 +863,7 @@ body { background: var(--night); }
 .badge--kospi { background: #d8344a; } .badge--nasdaq { background: #2a78e0; } .badge--btc { background: #f0921e; color: #241300; } .badge--apt { background: #6d5be0; } .badge--bond { background: #1f9a68; }
 .acard__name, .acard__price { font-size: 1rem; }
 .spark { height: 52px; }
-.tbtn { min-height: 46px; font-size: 0.95rem; } .tbtn--buy { background: var(--up); color: #fff; } .tbtn--sell { background: #2c74d8; }
+.tbtn { min-height: 46px; font-size: 0.95rem; } .tbtn--buy { background: var(--buy); color: #fff; } .tbtn--sell { background: #2c74d8; }
 .acard:not(.has-pos) .tbtn--sell { background: var(--raise); color: #969dc4; }
 body.is-onboarding .tbtn--buy { animation: buyPulse 1.6s ease-in-out infinite; }
 @keyframes buyPulse { 50% { background: #ff7a86; } }
@@ -892,7 +892,7 @@ body.is-onboarding .tbtn--buy { animation: buyPulse 1.6s ease-in-out infinite; }
   .perk-card strong { font-size: 0.88rem; } .perk-card small { font-size: 0.82rem; }
   .title-content .site-links { justify-content: center; }
 }
-@media (max-width: 680px) {
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) {
   .game-shell { padding: 0; gap: 0; }
   .top-hud { padding: 10px 16px 0; border-radius: 0; gap: 6px 8px; }
   .net-val { font-size: 2.2rem; }
@@ -920,7 +920,7 @@ body.is-onboarding .tbtn--buy { animation: buyPulse 1.6s ease-in-out infinite; }
   .tbtn { min-height: 42px; font-size: 0.82rem; padding: 0 2px; }
   .end-hero { height: 150px; }
 }
-@media (max-width: 680px) and (max-height: 760px) { .tbtn { min-height: 38px; } .action-deck .gbtn { min-height: 44px; } .action-deck .gbtn::before { width: 15px; height: 15px; } .title-content { padding-top: 120px; } }
+@media (max-width: 680px) and (max-height: 760px), (orientation: landscape) and (max-height: 500px) { .tbtn { min-height: 38px; } .action-deck .gbtn { min-height: 44px; } .action-deck .gbtn::before { width: 15px; height: 15px; } .title-content { padding-top: 120px; } }
 @media (prefers-reduced-motion: reduce) { body.is-onboarding .tbtn--buy { animation: none; } }
 #sk-insider::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7.500 9h6M7.500 13h6'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7.500 9h6M7.500 13h6'/%3E%3C/svg%3E") center/contain no-repeat; }
 #sk-hedge::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z'/%3E%3C/svg%3E") center/contain no-repeat; }
@@ -932,5 +932,49 @@ body.is-onboarding .tbtn--buy { animation: buyPulse 1.6s ease-in-out infinite; }
 .perk-card[data-perk="analyst"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M21 20H3'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M21 20H3'/%3E%3C/svg%3E") center/contain no-repeat; }
 .perk-card[data-perk="beast"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 2-10z'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 2-10z'/%3E%3C/svg%3E") center/contain no-repeat; }
 .perk-card[data-perk="diamond"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10l4 6-9 10L3 10zM3 10h18M9 10l3 10 3-10'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10l4 6-9 10L3 10zM3 10h18M9 10l3 10 3-10'/%3E%3C/svg%3E") center/contain no-repeat; }
-@media (max-width: 680px) { #btn-play { position: sticky; bottom: 12px; z-index: 2; box-shadow: 0 0 0 12px rgba(15,17,36,.86); } }
-@media (max-width: 680px) and (max-height: 700px) { .title-content { padding-top: 84px; } .title-logo { font-size: 3.1rem; } }
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) { #btn-play { position: sticky; bottom: 12px; z-index: 2; box-shadow: 0 0 0 12px rgba(15,17,36,.86); } }
+@media (max-width: 680px) and (max-height: 700px), (orientation: landscape) and (max-height: 500px) { .title-content { padding-top: 84px; } .title-logo { font-size: 3.1rem; } }
+
+/* 첫 화면 맨 아래: 읽을거리와 광고 (단추와 떨어뜨려 둔다) */
+.home-note { position: relative; z-index: 2; flex-shrink: 0; width: 100%; padding: 48px clamp(20px, 6vw, 96px) 56px; background: var(--night); color: #d9dcf2; }
+.home-note h2 { margin: 0 0 14px; font-size: 20px; font-weight: 800; line-height: 1.35; color: #fff; }
+.home-note h3 { margin: 16px 0 3px; font-size: 16px; font-weight: 700; }
+.home-note p { margin: 0; font-size: 15px; line-height: 1.65; word-break: keep-all; }
+.home-note p a { display: inline-block; margin-top: 10px; padding: 10px 0; color: inherit; font-weight: 700; text-underline-offset: 4px; }
+.home-note .ad { margin: 28px 0 0; text-align: center; min-width: 0; overflow: hidden; }
+.home-note .ad small { display: block; margin-bottom: 6px; font-size: 12px; }
+.home-note .ad ins { min-height: 100px; }
+.home-note .ad[hidden], .home-note .ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+.home-note > :not(.ad) { max-width: 640px; } .home-note h3 { color: #fff; }
+.title-screen { flex-direction: column; }
+.title-content { flex-shrink: 0; }
+@media (min-width: 681px) { .title-content { min-height: 100%; display: flex; flex-direction: column; justify-content: center; margin: 0; } .title-content > * { width: 100%; } }
+.title-screen { align-items: flex-start; }
+
+/* 휴대폰 점검: 좁은 폰(320)과 눕힌 폰, 작은 글씨 */
+.gbtn--start, .gbtn--start:hover:not(:disabled), .breaking-tag { background: var(--buy); }
+#cm-title, #cm-price, #cm-close { white-space: nowrap; }
+.toast, .dil-desc, .r-desc { word-break: keep-all; }
+.net-kicker, .rank-pill, .rival-pill, .relic-pill, .mission-kicker, .mission-rew, .comm-tag, .m-lbl, #hp-num, #fever-num, #combo-pill, .end-chart-lbl, .end-stats span, .orb-ico ~ * small, .flash-orb small { font-size: 0.76rem; }
+body:has(.overlay:not([hidden])) #toast-box { top: calc(8px + env(safe-area-inset-top)); bottom: auto; }
+body:has(.overlay:not([hidden])) #toast-box .toast:not(:last-child) { display: none; }
+@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) {
+  .action-deck .gbtn small, .acard .acard__hold { font-size: 0.76rem; }
+  #btn-play { box-shadow: 0 0 0 12px var(--night), 0 -14px 14px 12px var(--night); }
+  .cm-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 350px) {
+  .cm-head { gap: 8px; } #cm-title { font-size: 1.1rem; } #cm-price { font-size: 1rem; } #cm-close { padding: 0 10px; }
+  #chart-overlay > * { padding-left: 16px; padding-right: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .game-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto minmax(0, 1fr); height: 100dvh; min-height: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .top-hud { grid-column: 1; grid-row: 1; } .center-stage { grid-column: 1; grid-row: 2; }
+  .bottom-dock { grid-column: 2; grid-row: 1 / -1; border-radius: 0; overflow-y: auto; }
+  .cm-grid { grid-template-columns: 1.65fr 1fr; }
+}
+@media (max-width: 350px) {
+  .end-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .end-stats > * { padding-left: 4px; padding-right: 4px; min-width: 0; }
+  .end-stats strong { font-size: 0.92rem; letter-spacing: -.03em; }
+}

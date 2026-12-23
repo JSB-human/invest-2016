@@ -1,5 +1,5 @@
 /*
- * 애드센스 광고. 공략 페이지의 글 사이에만 넣고, 게임 화면에는 넣지 않는다.
+ * 애드센스 광고. 첫 화면 맨 아래 읽을거리와 공략 페이지에만 넣고, 게임 중이나 결과 화면에는 넣지 않는다.
  * 끄려면 SLOT을 '' 로 비운다. invest.jsbean.art 에서 열었을 때만 광고를 불러온다.
  */
 (() => {
@@ -17,7 +17,7 @@
     ins.dataset.adClient = CLIENT;
     ins.dataset.adSlot = SLOT;
     ins.dataset.adFormat = 'auto';
-    ins.dataset.fullWidthResponsive = 'true';
+    ins.dataset.fullWidthResponsive = String(!el.closest('.home-note'));
     el.replaceChildren(label, ins);
     el.hidden = false;
     (window.adsbygoogle = window.adsbygoogle || []).push({});

@@ -197,7 +197,7 @@
     { id: 'dividend', ico: '', name: '존버의 배당 반지', desc: '매월 보유 투자자산의 0.5%를 배당 현금으로 자동 입금!' },
     { id: 'macro',    ico: '', name: '단타 매크로 봇',   desc: '익절 시 수익 +8% 추가 보너스 & 피버 충전 +10%' },
     { id: 'vip',      ico: '', name: 'VIP 블랙카드',    desc: '대출 이자 50% 영구 감면 & 대출 한도 +2,000만 추가' },
-    { id: 'magnet',   ico: '', name: '황금 자석',       desc: '금화·지폐가 마우스로 자동 흡입되고 줍줍 현금 2배!' },
+    { id: 'magnet',   ico: '', name: '황금 자석',       desc: '금화·지폐가 손끝으로 자동 흡입되고 줍줍 현금 2배!' },
     { id: 'network',  ico: '', name: '여의도 황금 인맥', desc: '미래 뉴스를 4개월마다 사용 & 쓸 때마다 +60만 보너스' },
     { id: 'rocket',   ico: '', name: 'AI 로켓 부스터',  desc: '나스닥·비트코인이 오른 달, 내 수익의 10%를 현금으로 추가!' }
   ];
@@ -651,7 +651,11 @@
     // Draw large Pro Candlestick + Moving Average Chart
     const cv = $('cm-canvas');
     const ctx = cv.getContext('2d');
-    const w = cv.width, h = cv.height;
+    // 화면에 보이는 크기 그대로 그려야 좁은 폰에서 글자와 봉이 찌그러지지 않는다
+    const w = cv.clientWidth || 540, h = cv.clientHeight || 230;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     const hist = a.history;
