@@ -3,315 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>2016 → 2026 영끌 투자 생존기 | 10년 투자 시뮬레이션 게임</title>
-  <meta name="description" content="2016년 1,000만 원으로 시작해 2026년까지 버티는 투자 시뮬레이션 게임. 코로나 폭락과 비트코인 급등을 넘기고 고시원에서 펜트하우스까지 올라가 보세요." />
-  <meta name="theme-color" content="#0b1020" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="canonical" href="https://invest.jsbean.art/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://invest.jsbean.art/" />
-  <meta property="og:title" content="2016 → 2026 영끌 투자 생존기" />
-  <meta property="og:description" content="2016년 1,000만 원으로 시작해 2026년까지 버티는 투자 시뮬레이션 게임. 코로나 폭락과 비트코인 급등을 넘기고 고시원에서 펜트하우스까지 올라가 보세요." />
-  <meta property="og:image" content="https://invest.jsbean.art/og.jpg" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <title>영끌 투자 생존기 | 진짜 종목, 진짜 시세로 다시 사는 2016~2026</title>
+  <meta name="description" content="삼성전자, 테슬라, 비트코인 등 실제 종목 150개를 2016년부터 2026년까지 실제 시세로 사고팔고 공매도하는 투자 게임. 뉴스와 찌라시, 토론방을 가려 읽고 고시원에서 펜트하우스까지 올라가 보세요.">
+  <meta name="theme-color" content="#0d1019">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="canonical" href="https://invest.jsbean.art/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://invest.jsbean.art/">
+  <meta property="og:title" content="영끌 투자 생존기">
+  <meta property="og:description" content="진짜 종목, 진짜 시세로 다시 사는 10년. 공매도도 되고 찌라시도 옵니다.">
+  <meta property="og:image" content="https://invest.jsbean.art/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="./styles.css?v=b5">
+  <link rel="stylesheet" href="./styles.css?v=c1">
 </head>
 <body>
-  <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
-  <div class="world-bg" id="world-bg" aria-hidden="true">
-    <div class="world-layer is-active" id="bg-0" style="background-image:url('./assets/room-0.jpg')"></div>
-    <div class="world-layer" id="bg-1" style="background-image:url('./assets/room-1.jpg')"></div>
-    <div class="world-layer" id="bg-2" style="background-image:url('./assets/room-2.jpg')"></div>
-    <div class="world-layer" id="bg-3" style="background-image:url('./assets/room-3.jpg')"></div>
-    <div class="world-vignette"></div>
-    <div class="world-mood-tint" id="world-tint"></div>
-  </div>
-
-  <!-- LAYER 1: FULL-SCREEN TRANSPARENT RETINA VFX & CLICKABLE COIN CANVAS -->
-  <canvas id="vfx-canvas"></canvas>
-
-  <!-- FLOATING COMBAT NUMBERS & TOASTS -->
-  <div id="fx-layer" aria-hidden="true"></div>
-  <div id="toast-box" aria-live="polite"></div>
-
-  <!-- PERSONA-STYLE DIAGONAL EVENT CUT-IN -->
-  <div class="cutin" id="cutin" hidden aria-hidden="true">
-    <div class="cutin__band">
-      <span class="cutin__kicker mono" id="cutin-kicker">BREAKING SHOCK</span>
-      <strong class="cutin__title" id="cutin-title">2020 코로나 서킷브레이커!</strong>
-    </div>
-  </div>
-
-  <!-- TROPHY ACHIEVEMENT BANNER -->
-  <div class="ach-banner" id="ach-banner" hidden>
-    <div>
-      <small class="mono">업적 달성</small>
-      <strong id="ach-title">고시원 탈출!</strong>
-    </div>
-  </div>
-
-  <!-- LAYER 2: CLEAN FULL-VIEWPORT AAA GAME HUD -->
-  <div class="game-shell" id="game-root">
-    <!-- TOP HUD (CLEAN 3-CLUSTER HIERARCHY) -->
-    <header class="top-hud">
-      <div class="hud-cluster">
-        <div class="date-chip mono">
-          <span id="hud-date">2016.01</span>
-          <div class="year-prog"><span id="year-prog-fill" style="width:0%"></span></div>
-        </div>
-        <span class="house-chip" id="hud-house">신림동 고시원</span>
-        <span class="perk-chip" id="hud-perk" hidden>애널리스트</span>
-        <span class="fg-chip mono" id="fg-chip" title="시장 분위기 (공포일 때 저점 매수!)">중립 50</span>
-      </div>
-
-      <div class="net-hero">
-        <div class="net-kicker-row mono">
-          <span class="net-kicker">내 총 순자산</span>
-          <span class="rank-pill" id="rank-pill">주린이</span>
-          <span class="rival-pill" id="rival-pill" title="같은 1,000만 원으로 시작한 AI 펀드와 수익 비교">AI 대비 +0%</span>
-        </div>
-        <div class="net-row">
-          <strong class="net-val mono" id="net-worth">1,000만 원</strong>
-          <span class="net-roi mono" id="net-roi">+0.0%</span>
-        </div>
-        <div class="alloc-bar" title="현금(파랑) vs 투자자산(빨강/골드)">
-          <span class="alloc-cash" id="alloc-cash" style="width:100%"></span>
-          <span class="alloc-inv" id="alloc-inv" style="width:0%"></span>
-        </div>
-        <div class="net-sub mono">
-          <span>현금 <strong id="cash-val">1,000만</strong></span>
-          <span>대출 <strong id="debt-val" style="color:#60a5fa">0원</strong></span>
-          <span class="combo-pill" id="combo-pill" hidden>3 COMBO!</span>
+  <!-- 게임 -->
+  <div class="app" id="app" hidden>
+    <header class="hud" id="hud">
+      <div class="hud-room" id="hud-room" aria-hidden="true"></div>
+      <div class="hud-top">
+        <div class="clock"><strong id="h-date"></strong><span id="h-kospi"></span></div>
+        <div class="ctrl">
+          <button type="button" id="b-play" aria-label="시간 멈춤 또는 다시 가기"></button>
+          <button type="button" id="b-speed" aria-label="빠르기">1배</button>
+          <button type="button" id="b-skip" aria-label="다음 소식까지 빨리 가기"></button>
         </div>
       </div>
-
-      <div class="hud-cluster hud-right">
-        <div class="bars-stack">
-          <div class="meter-row" title="멘탈 HP (0이면 강제 은퇴)">
-            <span class="m-lbl">멘탈</span>
-            <div class="m-track"><span class="m-fill hp-fill" id="hp-fill" style="width:100%"></span></div>
-            <span class="mono m-num" id="hp-num">100</span>
-          </div>
-          <div class="meter-row" title="피버 100% 달성 시 황금 불장 발동">
-            <span class="m-lbl">피버</span>
-            <div class="m-track"><span class="m-fill fever-fill" id="fever-fill" style="width:0%"></span></div>
-            <span class="mono m-num" id="fever-num">0%</span>
-          </div>
-        </div>
-        <div class="ctrl-btns">
-          <button class="gbtn gbtn--sm" id="btn-pause" type="button" title="일시정지 / 재개 (Space)" aria-label="멈춤 또는 재생"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
-          <button class="gbtn gbtn--sm" id="btn-spd" type="button" title="속도 조절">1×</button>
-          <button class="gbtn gbtn--sm" id="btn-bgm" type="button" title="배경음악 ON/OFF" aria-label="배경음악"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
-          <button class="gbtn gbtn--sm" id="btn-sound" type="button" title="효과음 ON/OFF" aria-label="효과음"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
-        </div>
+      <div class="hud-net"><strong id="h-net"></strong><span id="h-day"></span></div>
+      <div class="hud-sub">
+        <span>현금 <b id="h-cash"></b></span><span id="h-loanbox" hidden>빚 <b id="h-loan"></b></span>
+        <span class="mental">멘탈 <i><em id="h-mental"></em></i><b id="h-mentaln"></b></span>
       </div>
+      <div class="daybar" aria-hidden="true"><i id="h-daybar"></i></div>
     </header>
+    <button type="button" class="ticker" id="ticker"><b id="tk-tag">소식</b><span id="tk-text"></span></button>
 
-    <!-- CENTER OPEN STAGE (BREATHABLE ARTWORK + CLEAR GUIDANCE) -->
-    <main class="center-stage">
-      <div class="center-top-row">
-        <div class="relic-tray" id="relic-tray"></div>
-
-        <!-- NON-BLOCKING YEARLY CHAPTER WATERMARK -->
-        <div class="chapter-splash" id="chapter-splash" hidden aria-hidden="true">
-          <span class="mono" id="ch-year">CHAPTER 2020</span>
-          <strong id="ch-sub">팬데믹과 동학개미운동</strong>
+    <main class="main">
+      <section class="pane" id="p-market" aria-label="시장">
+        <div class="chips" id="cats" role="tablist"></div>
+        <div class="findbox" id="findbox" hidden><input id="find" type="search" placeholder="종목 이름" aria-label="종목 이름" autocomplete="off" enterkeyhint="search"></div>
+        <div class="rows" id="rows"></div>
+      </section>
+      <section class="pane" id="p-mine" aria-label="내 주식" hidden></section>
+      <section class="pane" id="p-feed" aria-label="소식" hidden>
+        <div class="seg" id="feed-seg"><button type="button" data-f="news" class="on">뉴스</button><button type="button" data-f="rumor">찌라시</button><button type="button" data-f="hot">토론방 인기글</button></div>
+        <div class="feed" id="feed"></div>
+      </section>
+      <section class="pane" id="p-life" aria-label="생활" hidden></section>
+      <section class="stock" id="p-stock" aria-label="종목" hidden>
+        <div class="st-head">
+          <button type="button" class="back" id="st-back" aria-label="목록으로"></button>
+          <div class="st-name"><strong id="st-name"></strong><span id="st-sector"></span></div>
+          <div class="st-price"><strong id="st-p"></strong><span id="st-c"></span></div>
         </div>
-
-        <!-- CRISIS BOSS WAVE BAR (ONLY DURING MAJOR CRASHES) -->
-        <div class="boss-bar" id="boss-bar" hidden>
-          <div class="boss-head mono">
-            <span class="boss-tag">폭락장 보스</span>
-            <strong id="boss-name">2020 코로나 서킷브레이커</strong>
-            <span id="boss-left">4개월 버티기</span>
-          </div>
-          <div class="boss-track"><span class="boss-fill" id="boss-fill" style="width:100%"></span></div>
+        <div class="st-body" id="st-body">
+        <div class="chartbox"><canvas id="chart"></canvas><div class="range" id="range"><button type="button" data-n="45" class="on">두 달</button><button type="button" data-n="120">반년</button><button type="button" data-n="240">1년</button></div></div>
+        <div id="st-pos"></div>
+        <div class="seg" id="st-seg"><button type="button" data-t="talk" class="on">토론방</button><button type="button" data-t="news">이 종목 소식</button></div>
+        <div class="st-feed" id="st-feed"></div>
         </div>
-
-        <!-- CURRENT 1-LINE GOAL MISSION -->
-        <div class="mission-card" id="mission-card" hidden>
-          <span class="mission-kicker mono">현재 목표</span>
-          <strong class="mission-txt" id="mission-txt">아래 종목 중 하나 첫 매수하기</strong>
-          <span class="mission-rew mono" id="mission-rew">보상: +250만 원</span>
-        </div>
-      </div>
-
-      <div class="center-bottom-row">
-
-        <!-- LIVE CHARACTER PORTRAIT & CLEAR GUIDE DIALOGUE -->
-        <div class="comm-box" id="comm-box">
-          <div class="portrait-frame">
-            <img id="portrait-img" src="./assets/char-bull.jpg" alt="트레이더">
-          </div>
-          <div class="comm-body">
-            <span class="comm-tag mono" id="comm-tag">STEP 1 · 첫 투자 시작</span>
-            <strong class="comm-txt" id="comm-txt">종잣돈 1,000만 원! 아래에서 원하는 종목을 먼저 [매수]하면 시간이 흐릅니다 </strong>
-          </div>
-        </div>
-      </div>
+        <div class="st-act" id="st-act"></div>
+      </section>
     </main>
 
-    <!-- BOTTOM DOCKED COMMAND & 5 ASSET CARDS -->
-    <footer class="bottom-dock">
-        <!-- FLASH OPPORTUNITY ORB -->
-        <button class="flash-orb" id="flash-orb" type="button" hidden>
-          <div>
-            <small class="mono">돌발 찬스! 클릭!</small>
-            <strong id="orb-txt">공모주 따상 청약!</strong>
-          </div>
-        </button>
-      <div class="breaking-bar" id="breaking-bar">
-        <span class="breaking-tag">뉴스 속보</span>
-        <span class="breaking-txt" id="breaking-txt">2016년 새해! 아래 5개 자산 중 원하는 종목을 매수해 투자를 시작하세요. (차트 클릭 시 상세 호가창)</span>
-      </div>
-
-      <div class="action-bar">
-        <div class="action-deck">
-          <button class="gbtn gbtn--gold" id="sk-insider" type="button">미래 뉴스 <small id="cd-in">사용 가능</small></button>
-          <button class="gbtn gbtn--cyan" id="sk-hedge" type="button">폭락 방어 <small>-100만</small></button>
-          <button class="gbtn gbtn--green" id="sk-rest" type="button">멘탈 +30 <small>-150만</small></button>
-          <button class="gbtn gbtn--time" id="sk-rewind" type="button" title="시간을 3개월 전으로 되돌립니다! (게임당 1회)">타임머신 <small id="cd-rw">1회</small></button>
-          <button class="gbtn gbtn--purple" id="btn-borrow" type="button">대출 <small>+1,000만</small></button>
-          <button class="gbtn gbtn--slate" id="btn-repay" type="button">상환</button>
-          <button class="gbtn gbtn--slate" id="btn-sell-all" type="button">전량 매도</button>
-        </div>
-        <div class="bet-toggle" role="group" aria-label="매수 비중 및 레버리지">
-          <button class="lev-btn mono" id="btn-lev" type="button" title="수익과 손실이 약 2배, 매달 보유액의 0.8% 이자">2배 OFF</button>
-          <button class="bet-btn" data-pct="0.25" type="button">25%</button>
-          <button class="bet-btn is-active" data-pct="0.5" type="button">50%</button>
-          <button class="bet-btn" data-pct="1" type="button">풀매수</button>
-        </div>
-      </div>
-
-      <section class="market-deck" id="market-deck"></section>
-    </footer>
+    <nav class="nav" id="nav">
+      <button type="button" data-p="market" class="on"></button>
+      <button type="button" data-p="mine"></button>
+      <button type="button" data-p="feed"></button>
+      <button type="button" data-p="life"></button>
+    </nav>
   </div>
 
-  <!-- FULL-SCREEN CINEMATIC TITLE SCREEN -->
-  <div class="title-screen" id="start-overlay">
-    <div class="title-bg" style="background-image:url('./assets/title-hero.jpg')"></div>
-    <div class="title-vignette"></div>
-    <div class="title-content">
-      <span class="title-kicker mono">2016년부터 2026년까지, 10년</span>
-      <h1 class="title-logo">영끌 투자<br>생존기</h1>
-      <p class="title-lead">1,000만 원 들고 고시원에서 출발합니다. 목표는 여의도 펜트하우스.</p>
-      <ol class="title-desc">
-        <li>종목을 사면 시간이 흐릅니다. 쌀 때 사고 비쌀 때 파세요.</li>
-        <li><strong>미래 뉴스</strong>로 폭락을 미리 보고 팔거나 <strong>방어막</strong>을 켜세요.</li>
-        <li>멘탈이 0이 되면 끝납니다. 2026년까지 버티면 등급이 나옵니다.</li>
-      </ol>
+  <div id="push" aria-live="polite"></div>
+  <div class="band" id="band" hidden><b></b><strong></strong></div>
+  <div class="edge" id="edge" aria-hidden="true"></div>
+  <div class="veil" id="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
-      <div class="perk-grid" id="perk-grid">
-        <button class="perk-card is-selected" data-perk="analyst" type="button">
-          <strong>여의도 애널리스트</strong>
-          <small>미래 뉴스 쿨타임 절반 · 방어막 6개월 (기본 4개월)</small>
-        </button>
-        <button class="perk-card" data-perk="beast" type="button">
-          <strong>야수의 심장</strong>
-          <small>대출 한도 2.5배 · 급등장 피버 충전 1.5배</small>
-        </button>
-        <button class="perk-card" data-perk="diamond" type="button">
-          <strong>다이아몬드 핸즈</strong>
-          <small>폭락장 멘탈 피해 40% 감소 · 매월 저축 +10만</small>
-        </button>
-      </div>
-
-      <button class="gbtn gbtn--start" id="btn-play" type="button">2016년부터 시작하기</button>
-      <div class="hof-strip mono" id="hof-strip" hidden>최고 기록: <strong id="hof-best">-</strong></div>
-      <nav class="site-links" aria-label="안내"><a href="./guide/">공략 보기</a><a href="./privacy/">개인정보 안내</a></nav>
+  <!-- 첫 화면 -->
+  <div class="title" id="title">
+    <div class="title-art" aria-hidden="true"></div>
+    <div class="title-in">
+      <h1>영끌 투자<br>생존기</h1>
+      <p class="lead">삼성전자도 테슬라도 비트코인도 <b>그때 그 값 그대로.</b><br>1,000만 원으로 2016년부터 다시 살아 보세요.</p>
+      <div class="lv" id="lv" role="radiogroup" aria-label="난이도"></div>
+      <p class="lv-note" id="lv-note"></p>
+      <button type="button" class="big big--2" id="t-cont" hidden></button>
+      <button type="button" class="big" id="t-go">2016년부터 시작</button>
+      <button type="button" class="big big--3" id="t-year">한 해만 골라서 하기</button>
+      <nav class="links" aria-label="안내"><a href="./guide/">공략 보기</a><a href="./privacy/">개인정보 안내</a></nav>
     </div>
     <section class="home-note" aria-label="오래 버티는 법">
       <h2>오래 버티는 법</h2>
-      <h3>폭락은 정해진 달에 옵니다</h3>
-      <p>2018년 1월, 2020년 3월, 2022년 5월에는 폭락장이 몇 달씩 이어집니다. 미래 뉴스로 미리 확인하고, 팔아 두거나 방어막을 켜 두면 크게 잃지 않습니다.</p>
-      <h3>멘탈도 자산입니다</h3>
-      <p>순자산이 남아 있어도 멘탈이 0이 되면 끝납니다. 떨어지는 달이 이어질 때는 먼저 멘탈을 채우세요.</p>
-      <h3>실제 투자와는 다릅니다</h3>
-      <p>사건의 이름과 시기는 실제 일을 바탕으로 했지만 가격과 등락률은 게임용으로 만든 값입니다.</p>
-      <p><a href="./guide/">폭락과 급등이 오는 달 전체 보기</a></p>
+      <h3>값은 진짜, 소문은 가짜</h3>
+      <p>종목 값과 뉴스는 실제로 있었던 그대로입니다. 찌라시와 토론방 글은 게임에서 지어냈습니다. 찌라시방마다 맞히는 정도가 다르니 성적을 보고 골라 믿으세요.</p>
+      <h3>빌려서 사면 버틸 수가 없습니다</h3>
+      <p>3배로 사면 26%쯤 떨어졌을 때 강제로 팔립니다. 나중에 값이 돌아와도 내 것은 이미 없습니다. 공매도는 값이 오를 때 같은 일이 생깁니다.</p>
+      <h3>모두가 겁먹은 날</h3>
+      <p>2020년 3월이나 2024년 8월처럼 크게 무너진 날 뒤에 무슨 일이 있었는지 떠올려 보세요. 다만 다시 오르지 못한 종목도 많습니다.</p>
+      <p><a href="./guide/">해마다 무슨 일이 있었는지 보기</a></p>
       <aside class="ad" data-ad hidden aria-label="광고"></aside>
+      <p class="small">시세는 주식 쪼개기를 반영한 값이고, 미국 주식과 코인은 그날 환율로 바꾼 원화 값입니다. 이 게임은 투자 권유가 아니며 지난 시세가 앞으로를 말해 주지 않습니다.</p>
     </section>
   </div>
 
-  <!-- RELIC DRAFT MODAL -->
-  <div class="overlay" id="relic-overlay" hidden>
-    <div class="dil-card relic-modal">
-      <span class="dil-kicker mono">보너스 아이템 · 시간 멈춤</span>
-      <h2 class="dil-title">아이템을 하나 고르세요</h2>
-      <p class="dil-desc">2026년까지 계속 쓸 수 있습니다.</p>
-      <div class="relic-choices" id="relic-choices"></div>
-    </div>
-  </div>
-
-  <!-- EMERGENCY DILEMMA MODAL -->
-  <div class="overlay" id="dilemma-overlay" hidden>
-    <div class="dil-card">
-      <span class="dil-kicker mono">긴급 선택 · 시간 멈춤</span>
-      <h2 class="dil-title" id="dil-title"></h2>
-      <p class="dil-desc" id="dil-desc"></p>
-      <div class="dil-actions" id="dil-actions"></div>
-    </div>
-  </div>
-
-  <!-- PRO CANDLESTICK & LIVE ORDERBOOK MODAL -->
-  <div class="overlay" id="chart-overlay" hidden>
-    <div class="dil-card chart-modal">
-      <div class="cm-head">
-        <div>
-          <span class="dil-kicker mono">차트와 호가</span>
-          <h2 class="cm-title" id="cm-title">비트코인</h2>
-        </div>
-        <div class="cm-price-box mono">
-          <strong id="cm-price">50만 원</strong>
-          <span id="cm-chg">+0.0%</span>
-        </div>
-        <button class="gbtn gbtn--sm" id="cm-close" type="button">닫기</button>
-      </div>
-      <div class="cm-grid">
-        <canvas id="cm-canvas" width="540" height="230"></canvas>
-        <div class="cm-book mono" id="cm-book"></div>
-      </div>
-      <div class="cm-foot">
-        <span class="mono" id="cm-hold">보유 0주 · 평단 -</span>
-        <div style="display:flex;gap:8px">
-          <button class="tbtn tbtn--buy" id="cm-buy" type="button" style="padding:10px 22px">매수</button>
-          <button class="tbtn tbtn--sell" id="cm-sell" type="button" style="padding:10px 22px">전량매도</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- FINAL / GAME OVER MODAL -->
-  <div class="overlay" id="end-overlay" hidden>
-    <div class="dil-card end-card">
-      <div class="end-hero" id="end-hero" aria-hidden="true"></div>
-      <span class="dil-kicker mono" id="end-kicker">2026년 결산</span>
-      <div class="end-grade mono" id="end-grade">S</div>
-      <h2 class="title-logo" id="end-title" style="font-size:1.95rem;margin:8px 0"></h2>
-      <p class="dil-desc" id="end-sub"></p>
-      <div class="end-stats mono">
-        <div><span>최종 순자산</span><strong id="e-net"></strong></div>
-        <div><span>최종 주거지</span><strong id="e-house"></strong></div>
-        <div><span>누적 수익률</span><strong id="e-roi"></strong></div>
-        <div><span>최고 콤보 / 업적</span><strong id="e-combo"></strong></div>
-      </div>
-      <div class="end-chart-wrap">
-        <span class="mono end-chart-lbl">나의 10년 자산 성장 곡선 (2016 → 2026)</span>
-        <canvas id="end-chart" width="500" height="120"></canvas>
-      </div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
-        <button class="gbtn gbtn--cyan" id="btn-png" type="button">성적표 저장</button>
-        <button class="gbtn gbtn--start" id="btn-retry" type="button">다시 도전</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="./audio.js?v=aaa8"></script>
-  <script src="./app.js?v=b5"></script>
+  <script src="./audio.js?v=c1"></script>
+  <script src="./data/events.js?v=c1"></script>
+  <script src="./js/engine.js?v=c1"></script>
+  <script src="./js/talk.js?v=c1"></script>
+  <script src="./js/ui.js?v=c1"></script>
   <script src="./ads.js" defer></script>
 </body>
 </html>

@@ -80,41 +80,31 @@ window.GameAudio = (() => {
     osc.stop(t + 0.16);
   }
 
-  // Synthwave bass + arpeggio patterns
-  const BASS_NORMAL = [110, 110, 130.8, 146.8, 98, 98, 130.8, 123.5];
-  const ARP_NORMAL  = [440, 523.25, 659.25, 523.25, 392, 493.88, 587.33, 659.25];
-  const ARP_FEVER   = [523.25, 659.25, 783.99, 1046.5, 880, 1046.5, 1174.66, 1318.5];
-  const BASS_BEAR   = [82.4, 82.4, 77.78, 73.42, 65.41, 65.41, 73.42, 77.78];
-
+  // 오래 들어도 지치지 않게 느린 화음과 드문 음만 쓴다
+  const CH = [[110, 164.8, 220, 261.6], [87.3, 130.8, 174.6, 220], [130.8, 164.8, 196, 246.9], [98, 146.8, 196, 246.9]];
   function tickBGM() {
     if (!bgmOn || !ctx || ctx.state !== 'running') return;
-    const idx = step % 8;
-    if (bgmMood === 'fever') {
-      if (step % 2 === 0) kick(0.11);
-      bgmNote(BASS_NORMAL[idx] * 1.25, 0.16, 'sawtooth', 0.036, 1100);
-      bgmNote(ARP_FEVER[idx], 0.14, 'triangle', 0.042, 2600);
-    } else if (bgmMood === 'bear') {
-      if (step % 4 === 0) kick(0.09);
-      bgmNote(BASS_BEAR[idx], 0.24, 'sawtooth', 0.038, 480);
-      if (step % 2 === 1) bgmNote(BASS_BEAR[idx] * 3, 0.12, 'triangle', 0.022, 900);
-    } else {
-      if (step % 4 === 0) kick(0.075);
-      bgmNote(BASS_NORMAL[idx], 0.22, 'sawtooth', 0.028, 720);
-      if (step % 2 === 0) bgmNote(ARP_NORMAL[idx], 0.18, 'triangle', 0.028, 1800);
-    }
+    const c = CH[Math.floor(step / 16) % 4], i = step % 16;
+    if (i === 0) c.forEach((f, k) => bgmNote(f, 6.2, 'triangle', 0.016 - k * 0.002, 620));
+    if ([3, 6, 10, 13].includes(i)) bgmNote(c[(step * 7) % 4] * 2, 0.9, 'sine', 0.014, 1500);
     step += 1;
   }
 
   function startBGM() {
     ensure();
     if (bgmTimer) return;
-    bgmTimer = setInterval(tickBGM, 210);
+    bgmTimer = setInterval(tickBGM, 400);
   }
   function stopBGM() {
     if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
   }
 
   const sfx = {
+    tap: () => { tone(520, 0.035, 'sine', 0.035); },
+    ping: () => { tone(880, 0.07, 'sine', 0.06); tone(1174, 0.12, 'sine', 0.05, 0.08); },
+    heart: () => { tone(62, 0.12, 'sine', 0.22, 0, 44); tone(56, 0.14, 'sine', 0.16, 0.16, 40); },
+    bell: () => { tone(784, 0.5, 'sine', 0.08); tone(1175, 0.7, 'sine', 0.05, 0.02); tone(784, 0.6, 'sine', 0.06, 0.32); },
+    lose: () => { tone(392, 0.12, 'triangle', 0.09); tone(311, 0.2, 'triangle', 0.09, 0.1); },
     buy: () => { tone(480, 0.07, 'triangle', 0.11, 0, 620); tone(760, 0.09, 'triangle', 0.1, 0.045, 880); },
     sell: () => { tone(660, 0.07, 'sine', 0.11); tone(990, 0.09, 'sine', 0.11, 0.05); tone(1320, 0.15, 'triangle', 0.1, 0.1); },
     coin: () => { tone(1174, 0.06, 'sine', 0.1); tone(1568, 0.12, 'sine', 0.1, 0.045); },
