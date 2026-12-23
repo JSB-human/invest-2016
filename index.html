@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>2016 → 2026 한국 투자 생존기 — 종잣돈 1,000만 원</title>
+  <meta name="description" content="2016년 종잣돈 1,000만 원으로 시작해 10년간의 실제 경제·테크 속보 속에서 주식·코인·부동산·예금을 굴려 2026년 최종 자산에 도전하는 한국형 투자 생존 게임.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="brand__badge mono">2016—2026</span>
+        <span class="brand__title">한국 투자 생존기</span>
+      </div>
+      <div class="topbar__right">
+        <span class="turn-pill mono" id="turn-pill">2016 Q1 (1/40)</span>
+        <button class="icon-btn" id="btn-sound" type="button" title="효과음 켜기/끄기">🔊</button>
+        <button class="icon-btn" id="btn-theme" type="button" title="다크/라이트 전환">🌙</button>
+      </div>
+    </div>
+    <div class="timeline-bar"><span class="timeline-bar__fill" id="tl-fill"></span></div>
+  </header>
+
+  <main class="wrap main">
+    <!-- Net Worth Dashboard -->
+    <section class="summary-grid" aria-label="내 자산 현황">
+      <div class="card card--net">
+        <span class="k">총 순자산</span>
+        <div class="net-row">
+          <strong class="net-val mono" id="net-worth">1,000만 원</strong>
+          <span class="net-pct mono" id="net-pct">0.0%</span>
+        </div>
+        <div class="sub-metrics mono">
+          <span>현금 <strong id="cash-val">1,000만 원</strong></span>
+          <span>투자금 <strong id="inv-val">0원</strong></span>
+          <span>분기 급여 <strong id="sal-val">+150만</strong></span>
+        </div>
+      </div>
+
+      <div class="card card--chart">
+        <div class="chart-head">
+          <span class="k">자산 추이 (실선: 나 / 점선: 예금 기준)</span>
+          <span class="mono chart-max" id="max-dd">최대 낙폭 0%</span>
+        </div>
+        <canvas id="net-chart" width="520" height="130"></canvas>
+      </div>
+    </section>
+
+    <!-- Breaking News & Event Card -->
+    <section class="news-card" id="news-card" aria-live="polite">
+      <div class="news-head">
+        <span class="news-tag mono" id="news-tag">속보 · 2016 Q1</span>
+        <span class="news-mood" id="news-mood">시장 분위기: 평온</span>
+      </div>
+      <h1 class="news-title" id="news-title">2016년 새해, 통장에 종잣돈 1,000만 원이 모였습니다.</h1>
+      <p class="news-desc" id="news-desc">매 분기 근로소득(+150만 원, 연차에 따라 상승)이 입금됩니다. 5개 자산에 자유롭게 투자하고 [다음 분기 진행]을 눌러 2026년까지 살아남으세요!</p>
+      <div class="dilemma" id="dilemma" hidden>
+        <p class="dilemma__q" id="dil-q"></p>
+        <div class="dilemma__btns" id="dil-btns"></div>
+      </div>
+    </section>
+
+    <!-- 5 Assets Trading Grid -->
+    <section class="market-sec" aria-label="투자 자산 목록">
+      <div class="market-head">
+        <h2>실시간 시장 시세</h2>
+        <div class="market-actions">
+          <button class="btn-sub" id="btn-sell-all" type="button">전량 현금화</button>
+          <button class="btn-next" id="btn-next" type="button">다음 분기 진행 →</button>
+        </div>
+      </div>
+      <div class="assets-grid" id="assets-grid"></div>
+    </section>
+
+    <!-- History Log -->
+    <section class="log-sec" aria-label="투자 일지">
+      <h3>최근 분기 기록</h3>
+      <ul class="log-list" id="log-list"></ul>
+    </section>
+  </main>
+
+  <!-- Final 2026 Report Modal -->
+  <div class="modal-bg" id="modal-bg" hidden>
+    <div class="modal" role="dialog" aria-labelledby="res-title">
+      <span class="res-kicker mono">2026 Q4 · 10년 결산 성적표</span>
+      <h2 class="res-rank" id="res-title">전설의 투자자</h2>
+      <p class="res-sub" id="res-sub"></p>
+      <div class="res-grid mono">
+        <div class="res-cell"><span>최종 순자산</span><strong id="r-net">-</strong></div>
+        <div class="res-cell"><span>누적 수익률</span><strong id="r-roi">-</strong></div>
+        <div class="res-cell"><span>예금 대비 초과수익</span><strong id="r-alpha">-</strong></div>
+        <div class="res-cell"><span>최대 낙폭 (MDD)</span><strong id="r-mdd">-</strong></div>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-sub" id="btn-png" type="button">📸 성적표 PNG 저장</button>
+        <button class="btn-next" id="btn-retry" type="button">↺ 2016년으로 타임슬립</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

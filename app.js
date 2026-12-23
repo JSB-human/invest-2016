@@ -1,0 +1,359 @@
+(() => {
+  const ASSETS_DEF = [
+    { id: 'kospi', name: '코스피 반도체', sub: '삼성·하이닉스 대표 지수', start: 20000, vol: 0.08 },
+    { id: 'nasdaq', name: '미국 나스닥 빅테크', sub: '애플·엔비디아·테슬라', start: 50000, vol: 0.11 },
+    { id: 'btc', name: '비트코인 (BTC)', sub: '김프·반감기 초고변동성', start: 500000, vol: 0.28 },
+    { id: 'apt', name: '서울 아파트 지분', sub: '강남·마용성 주거 리츠', start: 100000, vol: 0.05 },
+    { id: 'bond', name: '정기예금 · 달러채', sub: '안전자산 · 분기 이자', start: 10000, vol: 0.015 }
+  ];
+
+  // 40 quarters: 2016 Q1 (idx 0) -> 2025 Q4 (idx 39), finishes at 2026 Q1 Report
+  const EVENTS = [
+    { q:'2016 Q1', mood:'평온', title:'2016년 새해, 종잣돈 1,000만 원으로 투자 시작!', desc:'이세돌 vs 알파고 대국이 전 세계를 흔들며 AI 시대의 서막이 열렸습니다.', drift:{ kospi:0.03, nasdaq:0.05, btc:0.08, apt:0.02, bond:0.01 } },
+    { q:'2016 Q2', mood:'불안', title:'영국 브렉시트(Brexit) 가결 충격!', desc:'유럽 증시와 코스피가 출렁이며 안전자산인 달러 채권에 자금이 몰립니다.', drift:{ kospi:-0.04, nasdaq:-0.02, btc:0.18, apt:0.02, bond:0.03 } },
+    { q:'2016 Q3', mood:'상승', title:'반도체 슈퍼사이클 시동, 갤럭시·D램 호황', desc:'국내 IT 대형주와 미국 빅테크가 나란히 반등합니다.', drift:{ kospi:0.08, nasdaq:0.09, btc:0.06, apt:0.03, bond:0.005 } },
+    { q:'2016 Q4', mood:'관망', title:'미국 대선 트럼프 당선, 인프라·감세 기대감', desc:'미국 증시가 랠리를 시작하고 서울 강남 재건축 열기가 달아오릅니다.', drift:{ kospi:0.02, nasdaq:0.08, btc:0.25, apt:0.04, bond:0.01 } },
+
+    { q:'2017 Q1', mood:'활황', title:'코스피 6년 박스피 돌파 임박!', desc:'외국인 매수세가 몰리며 반도체 투톱이 사상 최고 실적을 경신합니다.', drift:{ kospi:0.10, nasdaq:0.11, btc:0.32, apt:0.04, bond:0.005 } },
+    { q:'2017 Q2', mood:'과열', title:'암호화폐 거래소 열풍, 대학생도 코인 투자', desc:'비트코인이 300만 원을 돌파하며 연일 뉴스 헤드라인을 장식합니다.', drift:{ kospi:0.07, nasdaq:0.08, btc:0.65, apt:0.05, bond:0.005 } },
+    { q:'2017 Q3', mood:'규제', title:'8·2 부동산 대책 발표, 다주택자 양도세 강화', desc:'강력한 부동산 규제에도 불구하고 똘똘한 한 채 선호 현상이 나타납니다.', drift:{ kospi:0.03, nasdaq:0.06, btc:0.55, apt:0.02, bond:0.01 } },
+    { q:'2017 Q4', mood:'광기', title:'비트코인 2,500만 원 & 김치프리미엄 40%!', desc:'"지금 안 사면 벼락거지" 카페마다 차트 창이 켜져 있습니다.', drift:{ kospi:0.04, nasdaq:0.07, btc:1.10, apt:0.06, bond:0.005 },
+      dilemma:{ q:'🔥 돌발 제안: 직장 동료가 "김프 차익거래 봇"에 300만 원만 같이 넣자고 합니다.', opts:[
+        { label:'300만 원 베팅한다 (고위험)', fn:(st)=>{ if(st.cash<3000000) return '현금이 부족해 참여하지 못했습니다.'; st.cash-=3000000; if(Math.random()<0.45){ st.cash+=7800000; return '대박! 김프 차익 실현으로 +480만 원을 벌었습니다!'; } return '출금 정지 먹튀... 300만 원을 날렸습니다.'; } },
+        { label:'거절하고 내 원칙대로 간다', fn:()=> '현명한 거절! 현금을 안전하게 지켰습니다.' }
+      ]}
+    },
+
+    { q:'2018 Q1', mood:'폭락', title:'"가상화폐 거래소 폐쇄 검토" — 박상기의 난', desc:'비트코인이 고점 대비 반토막 나며 코인판에 곡소리가 울려 퍼집니다.', drift:{ kospi:-0.03, nasdaq:0.04, btc:-0.48, apt:0.05, bond:0.015 } },
+    { q:'2018 Q2', mood:'긴장', title:'미·중 무역전쟁 본격화, 관세 폭탄', desc:'수출 비중이 높은 한국 증시가 흔들리는 사이 서울 집값은 불장이 이어집니다.', drift:{ kospi:-0.06, nasdaq:0.06, btc:-0.25, apt:0.07, bond:0.02 } },
+    { q:'2018 Q3', mood:'규제', title:'9·13 부동산 대책, 마용성 신고가 행진', desc:'서울 아파트 가격 상승세가 꺾이지 않습니다.', drift:{ kospi:-0.02, nasdaq:0.07, btc:-0.12, apt:0.08, bond:0.01 } },
+    { q:'2018 Q4', mood:'침체', title:'글로벌 증시 검은 10월, 크립토 윈터 도래', desc:'나스닥과 코스피가 동반 급락하고 비트코인은 400만 원대까지 추락합니다.', drift:{ kospi:-0.12, nasdaq:-0.14, btc:-0.42, apt:0.01, bond:0.025 } },
+
+    { q:'2019 Q1', mood:'반등', title:'연준 금리 동결 시사, 기술주 빠른 회복', desc:'바닥을 찍은 나스닥과 반도체가 반등에 성공합니다.', drift:{ kospi:0.06, nasdaq:0.15, btc:0.15, apt:-0.01, bond:0.01 } },
+    { q:'2019 Q2', mood:'상승', title:'비트코인 1,000만 원 재돌파, 미니 불장', desc:'페이스북 리브라 발표로 암호화폐가 다시 주목받습니다.', drift:{ kospi:0.01, nasdaq:0.05, btc:0.85, apt:0.02, bond:0.015 } },
+    { q:'2019 Q3', mood:'갈등', title:'일본 반도체 소재 수출 규제, 소부장 국산화', desc:'국내 증시가 일시 급락하지만 소재·부품·장비 테마가 부상합니다.', drift:{ kospi:-0.05, nasdaq:0.02, btc:-0.22, apt:0.04, bond:0.02 } },
+    { q:'2019 Q4', mood:'호황', title:'미·중 1단계 무역합의, 연말 산타랠리', desc:'미국 증시가 사상 최고치를 경신하며 2010년대를 마무리합니다.', drift:{ kospi:0.08, nasdaq:0.12, btc:-0.08, apt:0.06, bond:0.005 } },
+
+    { q:'2020 Q1', mood:'공포', title:'코로나19 팬데믹 선언! 코스피·나스닥 서킷브레이커', desc:'전 세계가 락다운에 들어가며 모든 위험자산이 폭락합니다. 위기인가 기회인가?', drift:{ kospi:-0.22, nasdaq:-0.16, btc:-0.28, apt:0.01, bond:0.05 } },
+    { q:'2020 Q2', mood:'광풍', title:'연준 무제한 양적완화 & 동학개미운동 폭발!', desc:'제로금리와 엄청난 유동성이 풀리며 주식시장이 V자 폭등을 시작합니다.', drift:{ kospi:0.20, nasdaq:0.28, btc:0.42, apt:0.07, bond:0.005 },
+      dilemma:{ q:'🏠 돌발 이벤트: 서울 신축 아파트 청약 당첨! 계약금 1,000만 원 영끌할까요?', opts:[
+        { label:'현금 1,000만 원으로 아파트 지분 매수 (+20% 보너스)', fn:(st)=>{ if(st.cash<10000000) return '현금이 1,000만 원 미만이라 청약을 포기했습니다.'; st.cash-=10000000; st.holdings.apt += 12000000 / st.prices.apt; return '청약 성공! 시세보다 20% 싸게 서울 아파트 지분을 확보했습니다!'; } },
+        { label:'무리하지 않고 현금을 보유한다', fn:()=> '청약을 포기하고 유동성을 유지했습니다.' }
+      ]}
+    },
+    { q:'2020 Q3', mood:'질주', title:'서학개미 테슬라·애플 폭주, 영끌 패닉바잉', desc:'2030 세대가 주식과 서울 아파트로 대거 몰려듭니다.', drift:{ kospi:0.11, nasdaq:0.18, btc:0.22, apt:0.09, bond:0.003 } },
+    { q:'2020 Q4', mood:'환희', title:'코스피 2,800 돌파 · 비트코인 전고점 경신', desc:'기관 투자자들이 비트코인을 사들이며 대세 상승장이 열립니다.', drift:{ kospi:0.18, nasdaq:0.14, btc:0.95, apt:0.08, bond:0.002 } },
+
+    { q:'2021 Q1', mood:'역사', title:'코스피 사상 첫 3,000 돌파! (삼천피 시대)', desc:'테슬라의 비트코인 매입 발표로 코인 시장이 폭발합니다.', drift:{ kospi:0.09, nasdaq:0.06, btc:0.88, apt:0.08, bond:0.003 } },
+    { q:'2021 Q2', mood:'혼조', title:'일론 머스크 트윗 한 줄에 코인 급락, 집값은 고공행진', desc:'비트코인이 급조정을 받지만 나스닥과 서울 아파트는 계속 오릅니다.', drift:{ kospi:0.06, nasdaq:0.10, btc:-0.35, apt:0.09, bond:0.004 } },
+    { q:'2021 Q3', mood:'고점', title:'한국은행 기준금리 인상 시작, 유동성 파티 종료 예고', desc:'영끌 대출 이자 부담이 서서히 커지기 시작합니다.', drift:{ kospi:-0.05, nasdaq:0.03, btc:0.28, apt:0.07, bond:0.008 },
+      dilemma:{ q:'🚀 돌발 제안: 대학 선배의 AI 스타트업 시드 라운드 — 500만 원 투자할까요?', opts:[
+        { label:'500만 원 엔젤 투자한다', fn:(st)=>{ if(st.cash<5000000) return '현금이 부족해 투자하지 못했습니다.'; st.cash-=5000000; st.angelInvested=true; return '500만 원 투자 완료! 2023년 AI 붐이 오면 대박이 날지도...?'; } },
+        { label:'패스하고 상장 자산에 집중', fn:()=> '비상장 리스크를 피해 패스했습니다.' }
+      ]}
+    },
+    { q:'2021 Q4', mood:'정점', title:'비트코인 8,000만 원 터치 · 나스닥 사상 최고치', desc:'인플레이션 우려가 커지지만 시장은 마지막 불꽃을 태웁니다.', drift:{ kospi:-0.02, nasdaq:0.09, btc:0.18, apt:0.04, bond:0.008 } },
+
+    { q:'2022 Q1', mood:'충격', title:'우크라이나 전쟁 & 인플레이션 8% 쇼크', desc:'연준의 공격적 긴축 예고에 기술주와 코인이 급락합니다.', drift:{ kospi:-0.08, nasdaq:-0.12, btc:-0.15, apt:-0.02, bond:0.025 } },
+    { q:'2022 Q2', mood:'패닉', title:'루나·테라 99.9% 붕괴 & 연준 자이언트 스텝!', desc:'암호화폐 대폭락과 고금리 충격으로 전 자산군이 얼어붙습니다.', drift:{ kospi:-0.14, nasdaq:-0.21, btc:-0.52, apt:-0.06, bond:0.035 } },
+    { q:'2022 Q3', mood:'고금리', title:'원·달러 환율 1,440원 돌파, 정기예금 금리 5% 시대', desc:'주식·부동산 모두 얼어붙고 안전 예금과 달러로 자금이 대피합니다.', drift:{ kospi:-0.07, nasdaq:-0.06, btc:-0.05, apt:-0.08, bond:0.045 } },
+    { q:'2022 Q4', mood:'빙하기', title:'FTX 파산 사태 & 영끌 아파트 거래 절벽', desc:'최악의 한 해가 저물어갑니다. 하지만 어둠 끝엔 늘 새벽이 옵니다.', drift:{ kospi:0.03, nasdaq:-0.04, btc:-0.20, apt:-0.09, bond:0.02 } },
+
+    { q:'2023 Q1', mood:'혁명', title:'ChatGPT 돌풍! 생성형 AI 시대 개막', desc:'AI 반도체 수요 폭발로 나스닥과 엔비디아, 비트코인이 강하게 반등합니다.', drift:{ kospi:0.09, nasdaq:0.18, btc:0.55, apt:-0.02, bond:0.012 } },
+    { q:'2023 Q2', mood:'랠리', title:'엔비디아 시총 1조 달러 & 2차전지 광풍', desc:'AI 랠리가 시장을 이끌고 서울 핵심지 아파트가 바닥을 찍고 반등합니다.', drift:{ kospi:0.05, nasdaq:0.15, btc:0.10, apt:0.03, bond:0.012 },
+      dilemma:{ q:'⚡ AI 붐 도래! 2021년 엔젤 투자 결과를 확인하거나 단기 AI 테마주에 베팅하세요.', opts:[
+        { label:'결과 확인 / 300만 원 단기 AI 스윙', fn:(st)=>{ if(st.angelInvested){ st.angelInvested=false; st.cash+=35000000; return '🎉 대박!! 선배의 AI 스타트업이 글로벌 빅테크에 인수되어 3,500만 원을 회수했습니다! (7배 수익)'; } if(st.cash<3000000) return '현금이 부족합니다.'; st.cash-=3000000; st.cash+=4800000; return 'AI 반도체 테마주 단타 성공! +180만 원 수익!'; } },
+        { label:'차분히 포트폴리오 유지', fn:(st)=>{ if(st.angelInvested){ st.angelInvested=false; st.cash+=35000000; return '🎉 참고로 2021년 엔젤 투자한 AI 스타트업이 인수되어 +3,500만 원이 입금되었습니다!'; } return '차분하게 리스크를 관리했습니다.'; } }
+      ]}
+    },
+    { q:'2023 Q3', mood:'숨고르기', title:'미국 국채금리 5% 육박, 기술주 일시 조정', desc:'고금리 장기화 우려로 시장이 잠시 숨을 고릅니다.', drift:{ kospi:-0.04, nasdaq:-0.03, btc:-0.08, apt:0.03, bond:0.018 } },
+    { q:'2023 Q4', mood:'기대', title:'비트코인 현물 ETF 승인 임박 & 금리 인하 기대', desc:'위험자산 전반에 연말 훈풍이 불어옵니다.', drift:{ kospi:0.06, nasdaq:0.13, btc:0.48, apt:0.02, bond:0.012 } },
+
+    { q:'2024 Q1', mood:'돌파', title:'미국 비트코인 현물 ETF 승인! BTC 1억 원 돌파', desc:'엔비디아 HBM 호황으로 반도체와 비트코인이 동반 질주합니다.', drift:{ kospi:0.05, nasdaq:0.11, btc:0.58, apt:0.02, bond:0.01 } },
+    { q:'2024 Q2', mood:'호황', title:'AI 데이터센터 전력·반도체 슈퍼사이클', desc:'나스닥 빅테크가 신고가를 갈아치우고 서울 아파트도 상승 전환합니다.', drift:{ kospi:0.04, nasdaq:0.10, btc:-0.08, apt:0.05, bond:0.01 } },
+    { q:'2024 Q3', mood:'출렁', title:'엔캐리 트레이드 청산 쇼크 후 V자 반등', desc:'8월 블랙 먼데이 급락이 있었지만 연준의 빅컷(0.5%p 인하)으로 회복합니다.', drift:{ kospi:-0.06, nasdaq:0.04, btc:0.06, apt:0.06, bond:0.015 } },
+    { q:'2024 Q4', mood:'폭등', title:'친크립토 정책 기대감, 비트코인 1.4억 원 시대', desc:'미국 증시와 암호화폐가 폭발적인 랠리를 펼칩니다.', drift:{ kospi:-0.04, nasdaq:0.09, btc:0.45, apt:0.03, bond:0.015 } },
+
+    { q:'2025 Q1', mood:'전환', title:'AI 에이전트·로보틱스 상용화 원년', desc:'소프트웨어와 자율주행·로봇 기업들로 자금이 이동합니다.', drift:{ kospi:0.06, nasdaq:0.08, btc:0.05, apt:0.03, bond:0.01 } },
+    { q:'2025 Q2', mood:'변동', title:'글로벌 관세 재협상, 단기 출렁임 후 회복', desc:'무역 긴장으로 흔들리지만 빅테크 실적이 시장을 지탱합니다.', drift:{ kospi:0.03, nasdaq:0.06, btc:0.14, apt:0.04, bond:0.012 } },
+    { q:'2025 Q3', mood:'상승', title:'한국 증시 밸류업 & AI 반도체 수출 역대 최대', desc:'저평가 해소와 실적 호조로 국내외 증시가 동반 강세입니다.', drift:{ kospi:0.11, nasdaq:0.09, btc:0.12, apt:0.04, bond:0.008 } },
+    { q:'2025 Q4', mood:'결산', title:'2026년 대망의 10년 결산 직전 마지막 분기!', desc:'마지막 리밸런싱 기회입니다. 다음 버튼을 누르면 10년 최종 성적표가 공개됩니다!', drift:{ kospi:0.05, nasdaq:0.07, btc:0.10, apt:0.03, bond:0.01 } }
+  ];
+
+  let state = null, soundOn = true, ac = null;
+
+  function sfx(freq, dur = 0.08, type = 'triangle', vol = 0.1) {
+    if (!soundOn) return;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur + 0.01);
+    } catch {}
+  }
+
+  function fmtWon(n) {
+    const abs = Math.abs(n), sign = n < 0 ? '-' : '';
+    if (abs >= 1e8) return `${sign}${(abs / 1e8).toFixed(2)}억 원`;
+    if (abs >= 1e4) return `${sign}${Math.round(abs / 1e4).toLocaleString('ko-KR')}만 원`;
+    return `${sign}${Math.round(abs).toLocaleString('ko-KR')}원`;
+  }
+
+  function initGame() {
+    const prices = {}, prevPrices = {}, holdings = {}, costBasis = {}, hist = {};
+    ASSETS_DEF.forEach((a) => {
+      prices[a.id] = a.start; prevPrices[a.id] = a.start;
+      holdings[a.id] = 0; costBasis[a.id] = 0; hist[a.id] = [a.start];
+    });
+    state = {
+      turn: 0, cash: 10000000, salary: 1500000, totalIn: 10000000,
+      prices, prevPrices, holdings, costBasis, hist,
+      netHist: [10000000], benchHist: [10000000], peakNet: 10000000, maxDD: 0,
+      angelInvested: false, dilemmaDone: false, logs: []
+    };
+    document.getElementById('modal-bg').hidden = true;
+    addLog('2016 Q1', '종잣돈 1,000만 원으로 10년 투자 생존기를 시작했습니다.');
+    render();
+  }
+
+  function investedValue() {
+    return ASSETS_DEF.reduce((s, a) => s + state.holdings[a.id] * state.prices[a.id], 0);
+  }
+  function netWorth() { return state.cash + investedValue(); }
+
+  function addLog(tag, text) {
+    state.logs.unshift({ tag, text });
+    if (state.logs.length > 14) state.logs.pop();
+  }
+
+  function trade(id, side, frac) {
+    const p = state.prices[id];
+    if (side === 'buy') {
+      const spend = Math.floor(state.cash * frac);
+      if (spend < 10000) return;
+      state.cash -= spend;
+      state.holdings[id] += spend / p;
+      state.costBasis[id] += spend;
+      sfx(620, 0.06);
+    } else {
+      const qty = state.holdings[id] * frac;
+      if (qty * p < 1000) return;
+      const gain = qty * p;
+      state.holdings[id] -= qty;
+      state.costBasis[id] *= (1 - frac);
+      if (state.holdings[id] < 1e-6) { state.holdings[id] = 0; state.costBasis[id] = 0; }
+      state.cash += gain;
+      sfx(440, 0.06);
+    }
+    render();
+  }
+
+  function nextQuarter() {
+    if (state.turn >= EVENTS.length - 1) {
+      finishGame(); return;
+    }
+    state.turn++;
+    const ev = EVENTS[state.turn];
+    // Quarterly salary rises with career years
+    state.salary = 1500000 + Math.floor(state.turn / 4) * 200000;
+    state.cash += state.salary;
+    state.totalIn += state.salary;
+    state.dilemmaDone = false;
+
+    let bigCrash = false;
+    ASSETS_DEF.forEach((a) => {
+      state.prevPrices[a.id] = state.prices[a.id];
+      const d = ev.drift[a.id] || 0;
+      const noise = (Math.random() - 0.5) * a.vol * 0.9;
+      const mult = Math.max(0.25, 1 + d + noise);
+      if (mult < 0.78) bigCrash = true;
+      state.prices[a.id] = Math.round(state.prices[a.id] * mult);
+      state.hist[a.id].push(state.prices[a.id]);
+    });
+
+    const nw = netWorth();
+    state.netHist.push(nw);
+    const prevBench = state.benchHist[state.benchHist.length - 1];
+    state.benchHist.push(prevBench * 1.008 + state.salary);
+
+    if (nw > state.peakNet) state.peakNet = nw;
+    const dd = (state.peakNet - nw) / state.peakNet;
+    if (dd > state.maxDD) state.maxDD = dd;
+
+    addLog(ev.q, `${ev.title} (급여 +${Math.round(state.salary / 1e4)}만 · 순자산 ${fmtWon(nw)})`);
+    if (bigCrash) sfx(160, 0.22, 'sawtooth', 0.12);
+    else sfx(520 + (state.turn % 8) * 35, 0.08);
+    render();
+  }
+
+  function drawMainChart() {
+    const cv = document.getElementById('net-chart'), ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const arr = state.netHist, bench = state.benchHist;
+    const maxV = Math.max(...arr, ...bench, 15000000) * 1.08;
+    const minV = Math.min(...arr, ...bench, 0) * 0.92;
+    const span = Math.max(1, maxV - minV);
+    const xOf = (i) => 8 + (i / Math.max(1, arr.length - 1)) * (W - 16);
+    const yOf = (v) => H - 10 - ((v - minV) / span) * (H - 20);
+
+    // Baseline deposit dashed line
+    ctx.strokeStyle = 'rgba(130, 138, 156, 0.55)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); bench.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v))); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Player net worth line
+    const isUp = arr[arr.length - 1] >= bench[bench.length - 1];
+    ctx.strokeStyle = isUp ? '#e03131' : '#1c64f2'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); arr.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v))); ctx.stroke();
+  }
+
+  function drawSpark(canvas, data, isUp) {
+    const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const min = Math.min(...data), max = Math.max(...data), span = Math.max(1, max - min);
+    ctx.strokeStyle = isUp ? '#e03131' : '#1c64f2'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = (i / Math.max(1, data.length - 1)) * W;
+      const y = H - 4 - ((v - min) / span) * (H - 8);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function render() {
+    const ev = EVENTS[state.turn], nw = netWorth(), inv = investedValue();
+    const roi = ((nw - state.totalIn) / state.totalIn) * 100;
+    document.getElementById('turn-pill').textContent = `${ev.q} (${state.turn + 1}/${EVENTS.length})`;
+    document.getElementById('tl-fill').style.width = `${((state.turn + 1) / EVENTS.length) * 100}%`;
+    document.getElementById('net-worth').textContent = fmtWon(nw);
+    const pctEl = document.getElementById('net-pct');
+    pctEl.textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+    pctEl.className = 'net-pct mono ' + (roi > 0.1 ? 'is-up' : roi < -0.1 ? 'is-down' : '');
+    document.getElementById('cash-val').textContent = fmtWon(state.cash);
+    document.getElementById('inv-val').textContent = fmtWon(inv);
+    document.getElementById('sal-val').textContent = `+${Math.round(state.salary / 1e4)}만`;
+    document.getElementById('max-dd').textContent = `최대 낙폭 -${(state.maxDD * 100).toFixed(1)}%`;
+
+    document.getElementById('news-tag').textContent = `속보 · ${ev.q}`;
+    document.getElementById('news-mood').textContent = `시장 분위기: ${ev.mood}`;
+    document.getElementById('news-title').textContent = ev.title;
+    document.getElementById('news-desc').textContent = ev.desc;
+    document.getElementById('btn-next').textContent = state.turn === EVENTS.length - 1 ? '🏆 2026 최종 성적표 보기' : '다음 분기 진행 →';
+
+    const dilBox = document.getElementById('dilemma');
+    if (ev.dilemma && !state.dilemmaDone) {
+      dilBox.hidden = false;
+      document.getElementById('dil-q').textContent = ev.dilemma.q;
+      const btns = document.getElementById('dil-btns'); btns.innerHTML = '';
+      ev.dilemma.opts.forEach((opt) => {
+        const b = document.createElement('button'); b.className = 'dil-btn'; b.textContent = opt.label;
+        b.onclick = () => {
+          const msg = opt.fn(state);
+          state.dilemmaDone = true;
+          addLog('선택', msg);
+          document.getElementById('news-desc').textContent = `👉 ${msg}`;
+          sfx(760, 0.12);
+          render();
+        };
+        btns.appendChild(b);
+      });
+    } else dilBox.hidden = true;
+
+    // Render 5 Asset Cards
+    const grid = document.getElementById('assets-grid'); grid.innerHTML = '';
+    ASSETS_DEF.forEach((a) => {
+      const p = state.prices[a.id], pp = state.prevPrices[a.id];
+      const chg = ((p - pp) / pp) * 100;
+      const val = state.holdings[a.id] * p;
+      const pnl = state.costBasis[a.id] > 0 ? ((val - state.costBasis[a.id]) / state.costBasis[a.id]) * 100 : 0;
+      const card = document.createElement('div'); card.className = 'asset';
+      card.innerHTML = `
+        <div class="asset__top">
+          <div><div class="asset__name">${a.name}</div><div class="asset__sub">${a.sub}</div></div>
+          <div class="asset__price-box mono">
+            <span class="asset__price">${p.toLocaleString('ko-KR')}원</span>
+            <span class="asset__chg ${chg >= 0 ? 'up' : 'down'}">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(1)}%</span>
+          </div>
+        </div>
+        <canvas class="spark" width="240" height="38"></canvas>
+        <div class="asset__hold mono">
+          <span>보유 평가액 <strong>${fmtWon(val)}</strong></span>
+          <span style="color:${pnl >= 0 ? 'var(--up)' : 'var(--down)'}">${val > 1000 ? (pnl >= 0 ? '+' : '') + pnl.toFixed(1) + '%' : '-'}</span>
+        </div>
+        <div class="trade-row">
+          <button class="t-btn buy" data-a="${a.id}" data-s="buy" data-f="0.25">매수 25%</button>
+          <button class="t-btn buy" data-a="${a.id}" data-s="buy" data-f="1">풀매수</button>
+          <button class="t-btn sell" data-a="${a.id}" data-s="sell" data-f="0.5">매도 50%</button>
+          <button class="t-btn sell" data-a="${a.id}" data-s="sell" data-f="1">전량매도</button>
+        </div>`;
+      grid.appendChild(card);
+      drawSpark(card.querySelector('.spark'), state.hist[a.id], chg >= 0);
+    });
+    grid.querySelectorAll('.t-btn').forEach((b) => {
+      b.onclick = () => trade(b.dataset.a, b.dataset.s, parseFloat(b.dataset.f));
+    });
+
+    const logUl = document.getElementById('log-list'); logUl.innerHTML = '';
+    state.logs.forEach((l) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${l.text}</span><span class="mono" style="color:var(--ink-3);white-space:nowrap">${l.tag}</span>`;
+      logUl.appendChild(li);
+    });
+    drawMainChart();
+  }
+
+  function getRank(nw) {
+    if (nw >= 500000000) return ['👑 여의도의 전설 · 한국판 워렌 버핏', '1,000만 원으로 5억 이상! 역사의 변곡점을 완벽하게 지배했습니다.'];
+    if (nw >= 250000000) return ['🏢 강남 꼬마빌딩 예비 건물주', '폭락장을 이겨내고 상위 1% 자산가 반열에 올랐습니다.'];
+    if (nw >= 130000000) return ['🔥 야수의 심장 슈퍼개미', '인플레이션과 금리 쇼크를 뚫고 훌륭한 복리 수익을 달성했습니다.'];
+    if (nw >= 80000000) return ['💼 탄탄한 중산층 투자자', '꾸준한 근로소득과 안정적 분산 투자로 자산을 지켜냈습니다.'];
+    return ['🌊 한강뷰 대신 한강 산책러', '고점 매수·저점 매도의 아픔... 2016년으로 돌아가 다시 도전하세요!'];
+  }
+
+  function finishGame() {
+    const nw = netWorth(), bench = state.benchHist[state.benchHist.length - 1];
+    const roi = ((nw - state.totalIn) / state.totalIn) * 100;
+    const [title, sub] = getRank(nw);
+    document.getElementById('res-title').textContent = title;
+    document.getElementById('res-sub').textContent = sub;
+    document.getElementById('r-net').textContent = fmtWon(nw);
+    document.getElementById('r-roi').textContent = `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+    document.getElementById('r-alpha').textContent = `${nw >= bench ? '+' : ''}${fmtWon(nw - bench)}`;
+    document.getElementById('r-mdd').textContent = `-${(state.maxDD * 100).toFixed(1)}%`;
+    document.getElementById('modal-bg').hidden = false;
+    sfx(523, 0.12); setTimeout(() => sfx(659, 0.12), 110); setTimeout(() => sfx(784, 0.25), 220);
+  }
+
+  document.getElementById('btn-png').onclick = () => {
+    const c = document.createElement('canvas'); c.width = 960; c.height = 540;
+    const x = c.getContext('2d');
+    x.fillStyle = '#f6f4ef'; x.fillRect(0, 0, 960, 540);
+    x.fillStyle = '#ffffff'; x.strokeStyle = '#d4cec0'; x.lineWidth = 3;
+    x.beginPath(); x.roundRect(44, 44, 872, 452, 26); x.fill(); x.stroke();
+    x.fillStyle = '#e03131'; x.font = '700 22px "IBM Plex Mono",monospace'; x.fillText('2016 -> 2026 한국 투자 생존기 · 최종 성적표', 84, 112);
+    x.fillStyle = '#12141a'; x.font = '900 44px "Noto Sans KR",sans-serif'; x.fillText(document.getElementById('res-title').textContent, 84, 184);
+    x.fillStyle = '#4e5566'; x.font = '500 22px "Noto Sans KR",sans-serif'; x.fillText(document.getElementById('res-sub').textContent, 84, 232);
+    x.fillStyle = '#12141a'; x.font = '900 54px "IBM Plex Mono",monospace'; x.fillText(`최종 순자산 ${document.getElementById('r-net').textContent}`, 84, 342);
+    x.fillStyle = '#1c64f2'; x.font = '700 26px "IBM Plex Mono",monospace';
+    x.fillText(`누적 수익률 ${document.getElementById('r-roi').textContent}  |  예금 대비 ${document.getElementById('r-alpha').textContent}  |  MDD ${document.getElementById('r-mdd').textContent}`, 84, 412);
+    const a = document.createElement('a'); a.download = 'invest-2016-2026-report.png'; a.href = c.toDataURL('image/png'); a.click();
+  };
+
+  document.getElementById('btn-next').onclick = nextQuarter;
+  document.getElementById('btn-sell-all').onclick = () => { ASSETS_DEF.forEach((a) => trade(a.id, 'sell', 1)); };
+  document.getElementById('btn-retry').onclick = initGame;
+  document.getElementById('btn-sound').onclick = (e) => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? '🔊' : '🔇'; };
+  document.getElementById('btn-theme').onclick = (e) => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (dark) { document.documentElement.removeAttribute('data-theme'); e.currentTarget.textContent = '🌙'; }
+    else { document.documentElement.setAttribute('data-theme', 'dark'); e.currentTarget.textContent = '☀️'; }
+  };
+
+  initGame();
+})();
