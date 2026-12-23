@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=aaa3">
+  <link rel="stylesheet" href="./styles.css?v=aaa4">
 </head>
 <body>
   <!-- LAYER 0: FULL-VIEWPORT EVOLVING AAA PAINTED ROOM WITH PARALLAX -->
@@ -63,6 +63,10 @@
           <strong class="net-val mono" id="net-worth">1,000만 원</strong>
           <span class="net-roi mono" id="net-roi">+0.0%</span>
         </div>
+        <div class="alloc-bar" title="현금 vs 투자자산 비중">
+          <span class="alloc-cash" id="alloc-cash" style="width:100%"></span>
+          <span class="alloc-inv" id="alloc-inv" style="width:0%"></span>
+        </div>
         <div class="net-sub mono">
           <span>💵 현금 <strong id="cash-val">1,000만</strong></span>
           <span>🏦 대출 <strong id="debt-val" style="color:#60a5fa">0원</strong></span>
@@ -92,16 +96,28 @@
       </div>
     </header>
 
-    <!-- CENTER OPEN VIEWPORT (REVEALS FULL AAA ARTWORK + CRISIS BOSS + LIVE PORTRAIT COMM) -->
+    <!-- CENTER OPEN VIEWPORT (REVEALS FULL AAA ARTWORK + CRISIS BOSS + RELICS + MISSIONS + LIVE PORTRAIT) -->
     <main class="center-stage">
-      <!-- CRISIS BOSS WAVE BAR -->
-      <div class="boss-bar" id="boss-bar" hidden>
-        <div class="boss-head mono">
-          <span class="boss-tag">⚠️ CRISIS BOSS</span>
-          <strong id="boss-name">2020 코로나 서킷브레이커</strong>
-          <span id="boss-left">4개월 버티기</span>
+      <div class="center-top-row">
+        <!-- COLLECTED ROGUELIKE RELICS TRAY -->
+        <div class="relic-tray" id="relic-tray"></div>
+
+        <!-- CRISIS BOSS WAVE BAR -->
+        <div class="boss-bar" id="boss-bar" hidden>
+          <div class="boss-head mono">
+            <span class="boss-tag">⚠️ CRISIS BOSS</span>
+            <strong id="boss-name">2020 코로나 서킷브레이커</strong>
+            <span id="boss-left">4개월 버티기</span>
+          </div>
+          <div class="boss-track"><span class="boss-fill" id="boss-fill" style="width:100%"></span></div>
         </div>
-        <div class="boss-track"><span class="boss-fill" id="boss-fill" style="width:100%"></span></div>
+
+        <!-- LIVE DYNAMIC MISSION CARD -->
+        <div class="mission-card" id="mission-card" hidden>
+          <span class="mission-kicker mono">🎯 ACTIVE MISSION</span>
+          <strong class="mission-txt" id="mission-txt">비트코인 3주 이상 매수</strong>
+          <span class="mission-rew mono" id="mission-rew">보상: +300만 원</span>
+        </div>
       </div>
 
       <div class="center-bottom-row">
@@ -178,6 +194,17 @@
       </div>
 
       <button class="gbtn gbtn--start" id="btn-play" type="button">▶ PRESS START · 2016년 입장</button>
+      <div class="hof-strip mono" id="hof-strip" hidden>🏆 최고 기록: <strong id="hof-best">-</strong></div>
+    </div>
+  </div>
+
+  <!-- BALATRO-STYLE ROGUELIKE RELIC DRAFT MODAL -->
+  <div class="overlay" id="relic-overlay" hidden>
+    <div class="dil-card relic-modal">
+      <span class="dil-kicker mono">✨ LEGENDARY RELIC DRAFT · TIME PAUSED</span>
+      <h2 class="dil-title">전설의 투자 아이템 1개를 선택하세요!</h2>
+      <p class="dil-desc">선택한 유물은 2026년 결산까지 영구적으로 패시브 시너지를 발동합니다.</p>
+      <div class="relic-choices" id="relic-choices"></div>
     </div>
   </div>
 
@@ -211,7 +238,7 @@
     </div>
   </div>
 
-  <script src="./audio.js?v=aaa3"></script>
-  <script src="./app.js?v=aaa3"></script>
+  <script src="./audio.js?v=aaa4"></script>
+  <script src="./app.js?v=aaa4"></script>
 </body>
 </html>

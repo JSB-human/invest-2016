@@ -149,6 +149,25 @@
     { m: 76, name: '2022 루나·자이언트스텝', dur: 4 }
   ];
 
+  const RELIC_POOL = [
+    { id: 'dividend', ico: '💎', name: '존버의 배당 반지', desc: '매월 보유 투자자산의 1.5%를 배당 현금으로 자동 입금!' },
+    { id: 'macro',    ico: '⚡', name: '단타 매크로 봇',   desc: '익절 시 수익 +15% 추가 보너스 & 피버 충전 +10%' },
+    { id: 'vip',      ico: '🏦', name: 'VIP 블랙카드',    desc: '대출 이자 50% 영구 감면 & 대출 한도 +2,000만 추가' },
+    { id: 'magnet',   ico: '🧲', name: '황금 자석',       desc: '금화·지폐가 마우스로 자동 흡입되고 줍줍 현금 2배!' },
+    { id: 'network',  ico: '🔮', name: '여의도 황금 인맥', desc: '찌라시 쿨타임 4개월 단축 & 발동 시 +200만 보너스' },
+    { id: 'rocket',   ico: '🚀', name: 'AI 로켓 부스터',  desc: '나스닥·비트코인 상승 월 수익률 +25% 추가 증폭!' }
+  ];
+  const RELIC_DRAFT_MONTHS = [16, 40, 68, 92];
+
+  const MISSIONS = [
+    { id: 'm1', text: '아무 종목이나 첫 매수하기', rew: 250, check: (s) => Object.values(s.assets).some((a) => a.qty > 0) },
+    { id: 'm2', text: '금화/지폐 3개 클릭해 줍기', rew: 300, check: (s) => s.coinsPicked >= 3 },
+    { id: 'm3', text: '순자산 2,500만 원 돌파',   rew: 450, check: () => calcNetWorth() >= 2500 },
+    { id: 'm4', text: '3연속 상승 COMBO 달성',    rew: 550, check: (s) => s.combo >= 3 },
+    { id: 'm5', text: '순자산 8,000만 원 돌파',   rew: 900, check: () => calcNetWorth() >= 8000 },
+    { id: 'm6', text: '순자산 2억 원 돌파',       rew: 2000, check: () => calcNetWorth() >= 20000 }
+  ];
+
   // ---------- Game State ----------
   const state = {
     started: false,
@@ -170,6 +189,10 @@
     insiderCd: 0,
     bearTimer: 0,
     boss: null,
+    coinsPicked: 0,
+    missionIdx: 0,
+    relics: new Set(),
+    draftedMonths: new Set(),
     displayNet: START_CASH,
     lastNet: START_CASH,
     assets: {},
@@ -217,8 +240,15 @@
     state.insiderCd = 0;
     state.bearTimer = 0;
     state.boss = null;
+    state.coinsPicked = 0;
+    state.missionIdx = 0;
+    state.relics.clear();
+    state.draftedMonths.clear();
     state.displayNet = START_CASH;
     $('boss-bar').hidden = true;
+    $('relic-overlay').hidden = true;
+    renderRelics();
+    renderMission();
     setPortrait('bull', '📡 TRADER · READY');
     state.lastNet = START_CASH;
     state.achievements.clear();
@@ -435,6 +465,98 @@
     };
   }
 
+  function renderRelics() {
+    const tray = $('relic-tray');
+    tray.innerHTML = '';
+    for (const id of state.relics) {
+      const r = RELIC_POOL.find((x) => x.id === id);
+      if (!r) continue;
+      const el = document.createElement('span');
+      el.className = 'relic-pill';
+      el.title = r.desc;
+      el.textContent = `${r.ico} ${r.name}`;
+      tray.appendChild(el);
+    }
+  }
+
+  function openRelicDraft() {
+    const avail = RELIC_POOL.filter((r) => !state.relics.has(r.id));
+    if (avail.length === 0) return;
+    state.paused = true;
+    sfx.levelUp();
+    const picks = avail.sort(() => Math.random() - 0.5).slice(0, 3);
+    const box = $('relic-choices');
+    box.innerHTML = '';
+    for (const r of picks) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'relic-btn';
+      btn.innerHTML = `<span class="r-ico">${r.ico}</span><strong>${r.name}</strong><small>${r.desc}</small>`;
+      btn.onclick = () => {
+        state.relics.add(r.id);
+        $('relic-overlay').hidden = true;
+        state.paused = false;
+        renderRelics();
+        sfx.ach();
+        spawnCoins(18);
+        showToast(`✨ 전설 유물 장착: ${r.ico} ${r.name}!`);
+        sayComm(`${r.name} 장착 완료! 시너지 폭발한다!`, 'bull');
+        renderHUD();
+      };
+      box.appendChild(btn);
+    }
+    $('relic-overlay').hidden = false;
+  }
+
+  function renderMission() {
+    const card = $('mission-card');
+    if (!state.started || state.missionIdx >= MISSIONS.length) {
+      card.hidden = true;
+      return;
+    }
+    const m = MISSIONS[state.missionIdx];
+    $('mission-txt').textContent = m.text;
+    $('mission-rew').textContent = `보상: +${fmtMan(m.rew)} 원`;
+    card.hidden = false;
+  }
+
+  function checkMission() {
+    if (!state.started || state.ended || state.missionIdx >= MISSIONS.length) return;
+    const m = MISSIONS[state.missionIdx];
+    if (m.check(state)) {
+      state.cash += m.rew;
+      state.missionIdx += 1;
+      addFever(18);
+      sfx.ach();
+      spawnCoins(18);
+      floatText(`🎯 미션 클리어! +${fmtMan(m.rew)}`, '#38bdf8', window.innerWidth * 0.72, 160);
+      showToast(`🎯 미션 완료 [${m.text}] → +${fmtMan(m.rew)} 원 획득!`);
+      renderMission();
+      renderHUD();
+    }
+  }
+
+  function loadHallOfFame() {
+    try {
+      const raw = localStorage.getItem('invest2016_best');
+      if (!raw) return;
+      const best = JSON.parse(raw);
+      $('hof-best').textContent = `${fmtMan(best.net)} 원 (${best.grade} · ${best.house})`;
+      $('hof-strip').hidden = false;
+    } catch (_) {}
+  }
+
+  function saveHallOfFame(net, grade, houseShort) {
+    try {
+      const raw = localStorage.getItem('invest2016_best');
+      const prev = raw ? JSON.parse(raw) : null;
+      if (!prev || net > prev.net) {
+        localStorage.setItem('invest2016_best', JSON.stringify({ net, grade, house: houseShort }));
+        loadHallOfFame();
+      }
+    } catch (_) {}
+  }
+
   function buyAsset(id, cx, cy) {
     const a = state.assets[id];
     if (state.cash < a.price) {
@@ -453,6 +575,7 @@
     floatText(`+${qty}주 매수`, '#ff6b81', cx, cy);
     renderHUD();
     renderMarketCards();
+    checkMission();
   }
 
   function sellAsset(id, cx, cy) {
@@ -460,15 +583,16 @@
     if (a.qty <= 0) { showToast(`${a.name} 보유 수량이 없습니다.`); return; }
     const proceeds = a.qty * a.price;
     const profit = proceeds - a.costBasis;
-    state.cash += proceeds;
+    const bonus = (profit > 0 && state.relics.has('macro')) ? Math.round(profit * 0.15) : 0;
+    state.cash += proceeds + bonus;
     a.qty = 0;
     a.costBasis = 0;
     sfx.sell();
     if (profit > 0) {
       spawnCoins(Math.min(24, 6 + Math.floor(profit / 150)));
-      floatText(`+${fmtMan(profit)} 익절!`, '#fbbf24', cx, cy);
-      addFever(Math.min(28, 8 + Math.floor(profit / 200)));
-      sayComm(`+${fmtMan(profit)} 익절 완료! 수익 달달하다!`);
+      floatText(`+${fmtMan(profit + bonus)} 익절!`, '#fbbf24', cx, cy);
+      addFever(Math.min(28, 8 + Math.floor(profit / 200)) + (state.relics.has('macro') ? 10 : 0));
+      sayComm(`+${fmtMan(profit + bonus)} 익절 완료! 수익 달달하다!`, 'bull');
       unlockAch('first_profit', '첫 익절 성공!');
     } else {
       floatText(`${fmtMan(profit)} 손절`, '#38bdf8', cx, cy);
@@ -476,6 +600,7 @@
     }
     renderHUD();
     renderMarketCards();
+    checkMission();
   }
 
   function renderSparkline(a) {
@@ -579,6 +704,13 @@
     $('cash-val').textContent = fmtMan(state.cash);
     $('debt-val').textContent = state.debt > 0 ? fmtMan(state.debt) : '0원';
 
+    // Cash vs Holdings Allocation Bar
+    let invVal = 0;
+    for (const id in state.assets) invVal += state.assets[id].qty * state.assets[id].price;
+    const gross = Math.max(1, state.cash + invVal);
+    $('alloc-cash').style.width = `${Math.round((state.cash / gross) * 100)}%`;
+    $('alloc-inv').style.width = `${Math.round((invVal / gross) * 100)}%`;
+
     const comboEl = $('combo-pill');
     if (state.feverMonths > 0) {
       comboEl.hidden = false;
@@ -622,7 +754,16 @@
     const baseSalary = yearIdx < 3 ? 60 : yearIdx < 6 ? 80 : 100;
     state.cash += baseSalary + (state.perk === 'diamond' ? 30 : 0);
 
-    const rate = (yearIdx === 6 || yearIdx === 7) ? 0.011 : 0.006;
+    // Relic: Dividend Ring (+1.5% monthly dividend from holdings)
+    if (state.relics.has('dividend')) {
+      let holdSum = 0;
+      for (const id in state.assets) holdSum += state.assets[id].qty * state.assets[id].price;
+      const divCash = Math.round(holdSum * 0.015);
+      if (divCash > 0) state.cash += divCash;
+    }
+
+    const baseRate = (yearIdx === 6 || yearIdx === 7) ? 0.011 : 0.006;
+    const rate = state.relics.has('vip') ? baseRate * 0.5 : baseRate;
     if (state.debt > 0) {
       const interest = Math.round(state.debt * rate);
       state.cash -= interest;
@@ -689,6 +830,7 @@
       const noise = (Math.random() + Math.random() - 1) * def.vol;
       let chg = drift + noise;
       if (ev && ev.fx[def.id]) chg += ev.fx[def.id];
+      if (state.relics.has('rocket') && chg > 0 && (def.id === 'nasdaq' || def.id === 'btc')) chg *= 1.25;
       if (state.shieldMonths > 0 && chg < 0) chg *= 0.45;
       chg = Math.max(-0.48, Math.min(0.68, chg));
       a.price = Math.max(2, Math.round(a.price * (1 + chg) * 10) / 10);
@@ -745,10 +887,17 @@
 
     renderHUD();
     renderMarketCards();
+    checkMission();
 
     if (net <= 0) { endGame('margin'); return; }
     if (state.hp <= 0) { endGame('mental'); return; }
     if (state.month >= TOTAL_MONTHS) { endGame('win'); return; }
+
+    if (RELIC_DRAFT_MONTHS.includes(state.month) && !state.draftedMonths.has(state.month)) {
+      state.draftedMonths.add(state.month);
+      openRelicDraft();
+      return;
+    }
 
     const dil = DILEMMAS.find((d) => d.m === state.month && !state.triggeredDilemmas.has(d.m));
     if (dil) { state.triggeredDilemmas.add(dil.m); openDilemma(dil); }
@@ -814,6 +963,7 @@
       spawnFirework(); spawnFirework();
     }
 
+    saveHallOfFame(net, grade, house.short);
     $('end-kicker').textContent = kicker;
     $('end-grade').textContent = grade;
     $('end-title').textContent = title;
@@ -942,8 +1092,10 @@
     }
   }
 
-  // Mouse Parallax on AAA Room Background
+  // Mouse Parallax & Magnetic Coin Tracking
+  let mouseX = VW * 0.5, mouseY = VH * 0.5;
   window.addEventListener('pointermove', (e) => {
+    mouseX = e.clientX; mouseY = e.clientY;
     const nx = (e.clientX / Math.max(1, VW) - 0.5) * -18;
     const ny = (e.clientY / Math.max(1, VH) - 0.5) * -12;
     $('world-bg').style.transform = `translate3d(${nx}px, ${ny}px, 0)`;
@@ -954,12 +1106,14 @@
     if (!state.started || state.ended) return;
     const cx = e.clientX, cy = e.clientY;
     let collected = 0;
+    const mult = (state.feverMonths > 0 ? 2 : 1) * (state.relics.has('magnet') ? 2 : 1);
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i];
-      if (Math.hypot(c.x - cx, c.y - cy) < 56) {
+      if (Math.hypot(c.x - cx, c.y - cy) < 58) {
         coins.splice(i, 1);
+        state.coinsPicked += 1;
         spawnBurst(c.x, c.y, c.kind === 'coin' ? '#fbbf24' : '#22c55e', 16);
-        collected += (c.kind === 'coin' ? 25 : 40) * (state.feverMonths > 0 ? 2 : 1);
+        collected += (c.kind === 'coin' ? 25 : 40) * mult;
       }
     }
     if (collected > 0) {
@@ -968,6 +1122,7 @@
       floatText(`+${collected}만 줍줍!`, '#fbbf24', cx, cy);
       addFever(4);
       renderHUD();
+      checkMission();
     }
   });
 
@@ -1013,9 +1168,31 @@
       vctx.beginPath(); vctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); vctx.fill();
     }
 
-    // 2. Clickable Glowing Coins & Bills
+    // 2. Clickable Glowing Coins & Bills (with Magnetic Vacuum when Magnet Relic or Fever!)
+    const hasMagnet = state.relics.has('magnet') || state.feverMonths > 0;
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i];
+      if (hasMagnet && state.started && !state.paused && !state.ended) {
+        const dx = mouseX - c.x, dy = mouseY - c.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 240) {
+          c.x += (dx / Math.max(1, dist)) * 7.5;
+          c.y += (dy / Math.max(1, dist)) * 7.5;
+          if (dist < 32) {
+            coins.splice(i, 1);
+            state.coinsPicked += 1;
+            const mult = (state.feverMonths > 0 ? 2 : 1) * (state.relics.has('magnet') ? 2 : 1);
+            const val = (c.kind === 'coin' ? 25 : 40) * mult;
+            state.cash += val;
+            sfx.coin();
+            spawnBurst(c.x, c.y, '#fbbf24', 12);
+            floatText(`🧲 +${val}만!`, '#fbbf24', c.x, c.y);
+            renderHUD();
+            checkMission();
+            continue;
+          }
+        }
+      }
       c.x += c.vx; c.y += c.vy; c.rot += c.vrot; c.life -= 1;
       vctx.save();
       vctx.translate(c.x, c.y);
@@ -1120,7 +1297,11 @@
     $('sk-insider').onclick = () => {
       if (!state.started || state.ended || state.insiderCd > 0) return;
       const nextEv = EVENTS.find((e) => e.m > state.month);
-      state.insiderCd = state.perk === 'analyst' ? 6 : 12;
+      state.insiderCd = state.relics.has('network') ? 4 : (state.perk === 'analyst' ? 6 : 12);
+      if (state.relics.has('network')) {
+        state.cash += 200;
+        floatText('🔮 인맥 보너스 +200만!', '#fbbf24', window.innerWidth * 0.5, 160);
+      }
       sfx.skill();
       if (nextEv) {
         const msg = `🔮 [찌라시] ${nextEv.m - state.month}개월 뒤: ${nextEv.text}`;
@@ -1158,7 +1339,7 @@
     $('btn-borrow').onclick = () => {
       if (!state.started || state.ended) return;
       const mult = state.perk === 'beast' ? 2.5 : 1.5;
-      const maxDebt = Math.max(2000, Math.round(calcNetWorth() * mult));
+      const maxDebt = Math.max(2000, Math.round(calcNetWorth() * mult)) + (state.relics.has('vip') ? 2000 : 0);
       if (state.debt + 1000 > maxDebt) { showToast(`🏦 대출 한도(${fmtMan(maxDebt)}) 초과!`); sfx.crash(); return; }
       state.cash += 1000; state.debt += 1000;
       sfx.buy();
@@ -1197,6 +1378,7 @@
   initAssets();
   buildMarketCards();
   bindControls();
+  loadHallOfFame();
   renderHUD();
   renderMarketCards();
   requestAnimationFrame(renderVFX);

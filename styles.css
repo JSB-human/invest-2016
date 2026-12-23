@@ -122,8 +122,14 @@ body.is-fever .top-hud {
 .net-roi.down { background: rgba(56, 189, 248, 0.26); color: #38bdf8; }
 .net-sub {
   display: flex; align-items: center; justify-content: center; gap: 12px;
-  margin-top: 2px; font-size: 0.76rem; color: #cbd5e1;
+  margin-top: 3px; font-size: 0.76rem; color: #cbd5e1;
 }
+.alloc-bar {
+  width: 210px; height: 5px; margin: 4px auto 2px; border-radius: 999px;
+  background: rgba(255,255,255,0.12); overflow: hidden; display: flex;
+}
+.alloc-cash { background: #38bdf8; transition: width 240ms ease; }
+.alloc-inv { background: linear-gradient(90deg, #ff4757, #fbbf24); transition: width 240ms ease; }
 .net-sub strong { color: #fff; }
 .combo-pill {
   background: linear-gradient(135deg, #f97316, #ef4444); color: #fff;
@@ -147,6 +153,53 @@ body.is-fever .top-hud {
   flex: 1; display: flex; flex-direction: column; justify-content: space-between;
   padding: 10px 4px; gap: 8px; pointer-events: none;
 }
+.center-top-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%;
+}
+.relic-tray {
+  display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; pointer-events: auto;
+}
+.relic-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(251, 191, 36, 0.65); border-radius: 999px;
+  padding: 4px 10px; font-size: 0.74rem; font-weight: 800; color: #fef08a;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+}
+.mission-card {
+  pointer-events: auto; min-width: 220px; max-width: 280px;
+  background: rgba(8, 13, 28, 0.88); backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(56, 189, 248, 0.65); border-right: 4px solid #38bdf8;
+  border-radius: 13px; padding: 8px 12px; display: grid; gap: 2px; text-align: right;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.6);
+}
+.mission-card[hidden] { display: none; }
+.mission-kicker { font-size: 0.64rem; font-weight: 800; color: #38bdf8; letter-spacing: 0.08em; }
+.mission-txt { font-size: 0.84rem; color: #fff; }
+.mission-rew { font-size: 0.72rem; font-weight: 800; color: #fbbf24; }
+
+.relic-modal { width: min(680px, 100%); }
+.relic-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.relic-btn {
+  background: linear-gradient(180deg, rgba(28, 38, 72, 0.94), rgba(10, 15, 30, 0.96));
+  border: 2px solid rgba(251, 191, 36, 0.45); border-radius: 16px;
+  padding: 16px 12px; display: grid; gap: 7px; text-align: center;
+  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.relic-btn:hover {
+  transform: translateY(-5px) scale(1.02); border-color: #fbbf24;
+  box-shadow: 0 0 26px rgba(251, 191, 36, 0.35);
+}
+.relic-btn .r-ico { font-size: 2rem; }
+.relic-btn strong { font-size: 0.92rem; color: #fef08a; }
+.relic-btn small { font-size: 0.74rem; color: #cbd5e1; line-height: 1.45; }
+
+.hof-strip {
+  margin-top: 14px; font-size: 0.8rem; color: #fde68a;
+  background: rgba(5, 8, 18, 0.65); border: 1px solid rgba(251, 191, 36, 0.35);
+  display: inline-block; padding: 5px 14px; border-radius: 999px;
+}
+.hof-strip[hidden] { display: none; }
 .boss-bar {
   align-self: center; width: min(520px, 100%); pointer-events: auto;
   background: rgba(24, 6, 12, 0.9); backdrop-filter: blur(12px);
@@ -442,7 +495,8 @@ body.is-bear .comm-tag { color: #ff6b81; }
 }
 @media (max-width: 680px) {
   .action-deck { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .perk-grid { grid-template-columns: 1fr; }
+  .perk-grid, .relic-choices { grid-template-columns: 1fr; }
+  .center-top-row { flex-direction: column; }
   .coin-hint { display: none; }
   .breaking-txt { white-space: normal; font-size: 0.78rem; }
 }
