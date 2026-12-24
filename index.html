@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./styles.css?v=e3">
+  <link rel="stylesheet" href="./styles.css?v=f1">
 </head>
 <body>
   <!-- 게임 -->
@@ -33,6 +33,7 @@
       <div class="hud-room" id="hud-room" aria-hidden="true"></div>
       <div class="hud-top">
         <div class="clock"><strong id="h-date"></strong><span id="h-kospi"></span></div>
+        <button type="button" class="rankb" id="h-rank" data-act="rank" hidden></button>
         <div class="ctrl">
           <button type="button" id="b-play" aria-label="시간 멈춤 또는 다시 가기"></button>
           <button type="button" id="b-speed" aria-label="빠르기">1배</button>
@@ -51,6 +52,7 @@
     <button type="button" class="ticker" id="ticker"><b id="tk-tag">소식</b><span id="tk-text"></span></button>
 
     <main class="main">
+      <div class="trip" id="trip" hidden></div>
       <section class="pane" id="p-market" aria-label="시장">
         <div class="chips" id="cats" role="tablist"></div>
         <div class="findbox" id="findbox" hidden><input id="find" type="search" placeholder="종목 이름" aria-label="종목 이름" autocomplete="off" enterkeyhint="search"></div>
@@ -123,7 +125,8 @@
   <script src="./data/events.js?v=c2"></script>
   <script src="./js/engine.js?v=d1"></script>
   <script src="./js/talk.js?v=c2"></script>
-  <script src="./js/ui.js?v=e3"></script>
+  <script src="./js/play.js?v=f1"></script>
+  <script src="./js/ui.js?v=f1"></script>
   <script src="./ads.js?v=3" defer></script>
 </body>
 </html>
