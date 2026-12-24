@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {raw,LIST,IDX} from './prices.mjs';
 const skip=new Set(['SQQQ','LUNA1-USD']);
-const ID=s=>s.replace(/\.(KS|KQ)$/,'').replace('-USD','').toLowerCase();
+const ID=s=>s.replace(/\.(KS|KQ)$/,'').replace('SUI20947','SUI').replace('-USD','').toLowerCase();
 const cal=Object.keys(raw['005930.KS'].d).filter(d=>d>='2015-09-01');
 // 인적분할로 끊긴 값을 잇는다 (분할 비율을 앞 시세에 곱함)
 for(const [y,day] of [['086520.KQ','2021-05-28'],['009540.KS','2017-05-10']]){const d=raw[y].d,k=Object.keys(d),i=k.indexOf(day);const f=d[k[i]][0]/d[k[i-1]][3];for(const x of k.slice(0,i))d[x]=d[x].map((v,j)=>j<4?v*f:v)}
@@ -19,7 +19,7 @@ const rows=(s,usd)=>{const o=raw[s].d,ks=Object.keys(o),kr=/\.K[SQ]$/.test(s)||s
   h=Math.max(h,a,c);l=Math.min(l,a,c);out[day]=[a,h,l,c,r[4]]});return out};
 const pm=(x,c)=>Math.round((x/c-1)*1000);
 // 합병 전 껍데기 회사 시절이나 값이 없던 때는 뺀다
-const FROM={LCID:'2021-07-26',IONQ:'2021-10-01','SHIB-USD':'2021-05-10','214150.KQ':'2017-12-28'};
+const FROM={RKLB:'2021-08-26',JOBY:'2021-08-12',OKLO:'2024-05-13',SMR:'2022-05-04',SOFI:'2021-06-02',VRT:'2020-02-11','AVAX-USD':'2020-09-23',LCID:'2021-07-26',IONQ:'2021-10-01','SHIB-USD':'2021-05-10','214150.KQ':'2017-12-28'};
 const meta=[];
 for(const [s,name,g] of LIST){if(skip.has(s)||!raw[s])continue;const usd=!/\.K[SQ]$/.test(s),r=rows(s,usd),id=ID(s);if(FROM[s])for(const d of Object.keys(r))if(d<FROM[s])delete r[d];meta.push({id,name,g,usd:usd?1:0,first:Object.keys(r)[0]});
  for(const [y,Y] of Object.entries(years)){const c=[],o=[],h=[],l=[],z=[];let any=0;Y.days.forEach((d,i)=>{const v=r[y+'-'+d.slice(0,2)+'-'+d.slice(2)];if(!v){c.push(0);o.push(0);h.push(0);l.push(0);return}any=1;c.push(rnd(v[3]));o.push(pm(v[0],v[3]));h.push(pm(v[1],v[3]));l.push(pm(v[2],v[3]));if(!v[4])z.push(i)});

@@ -2,14 +2,14 @@
 (() => {
   'use strict';
   const { World, Game, LEVELS, HOUSES, BAL } = window.Engine, Talk = window.Talk, A = window.GameAudio, sfx = A.sfx;
-  const $ = (i) => document.getElementById(i), V = 'c2', WIDE = matchMedia('(min-width: 1000px)'), CALM = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (i) => document.getElementById(i), V = 'c3', WIDE = matchMedia('(min-width: 1000px)'), CALM = matchMedia('(prefers-reduced-motion: reduce)');
   const ic = (d, w = 20) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const I = {
     play: ic('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'), pause: ic('<path d="M8.5 6v12M15.5 6v12" stroke-width="3"/>'), skip: ic('<path d="M5 6v12l8-6zM13 6v12l8-6z" fill="currentColor"/>'),
     back: ic('<path d="M15 5l-7 7 7 7"/>', 22), market: ic('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>', 22), mine: ic('<path d="M4 8h16v11H4zM8 8V5h8v3M4 13h16"/>', 22), feed: ic('<path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12.5h5"/>', 22), life: ic('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', 22),
     sound: ic('<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>'), up: '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M5 1l4.5 8h-9z" fill="currentColor"/></svg>', down: '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M5 9L.5 1h9z" fill="currentColor"/></svg>'
   };
-  const HUE = { 반도체: 210, 플랫폼: 142, 금융: 46, 자동차: 220, 방산: 24, '2차전지': 160, 바이오: 330, '해운·조선': 195, '원전·전력': 52, 엔터: 290, 게임: 265, 소비재: 12, 로봇: 180, ETF: 230, 미국: 350, 코인: 36, 가상: 0 };
+  const HUE = { 반도체: 210, 플랫폼: 142, 금융: 46, 자동차: 220, 방산: 24, '2차전지': 160, 바이오: 330, '해운·조선': 195, '원전·전력': 52, 엔터: 290, 게임: 265, 소비재: 12, 로봇: 180, ETF: 230, 해외: 350, 코인: 36, 가상: 0 };
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('invest3.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('invest3.' + k, typeof v === 'string' ? v : JSON.stringify(v)); } catch { /* 저장 공간이 없으면 그냥 둔다 */ } }, del(k) { try { localStorage.removeItem('invest3.' + k); } catch { /* 무시 */ } } };
 
   const won = Talk.won, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -30,10 +30,11 @@
   /* ---------- 처음 하는 사람 화면 ----------
      초보로 처음 하면 아는 회사 몇 곳과 '사기'만 보인다. 사고, 날짜를 보내고, 파는 것을 한 번 해 본 뒤에
      나머지가 하나씩 열린다. G.s.ez = { c: 배우는 단계(0 고르기와 사기, 2 날짜 보내기, 9 끝), n: 열린 개수 } */
-  const KNOWN = { '005930': '휴대폰과 반도체', '035720': '카카오톡', '005380': '자동차', '035420': '네이버', '004370': '신라면, 새우깡', '003490': '비행기', aapl: '아이폰', sbux: '커피', nflx: '영화와 드라마', tsla: '전기차' };
+  const KNOWN = { '005930': '휴대폰과 반도체', '035720': '카카오톡', '005380': '자동차', '035420': '네이버', '004370': '신라면, 새우깡', '271560': '초코파이', '003490': '비행기', '090430': '화장품', 'aapl': '아이폰', 'tsla': '전기차', 'googl': '검색과 유튜브', 'nflx': '영화와 드라마', 'nke': '운동화', 'sbux': '커피', 'mcd': '햄버거', 'ko': '콜라', 'dis': '디즈니 만화와 놀이공원', 'ntdoy': '게임기', 'amzn': '인터넷 쇼핑', 'btc': '가장 유명한 코인', 'eth': '두 번째로 큰 코인', 'xrp': '송금용 코인', 'ltc': '비트코인을 닮은 코인', 'doge': '강아지 그림 코인', 'bnb': '코인 거래소가 만든 코인' };
+  const AREA = ['국내', '해외', '코인'], area = (m) => (m.g === '코인' ? '코인' : m.usd ? '해외' : '국내');
   const OPENS = [
     { k: 'news', d: 10, n: '소식', t: '그날 실제로 있었던 뉴스가 떠요. 뉴스에 나온 회사는 값이 크게 움직이곤 해요.' },
-    { k: 'all', d: 20, n: '더 많은 회사', t: '실제 회사 150여 곳과 비트코인까지 살 수 있어요. 시장 위쪽에서 종류를 골라 보세요.' },
+    { k: 'all', d: 20, n: '더 많은 종목', t: '국내와 해외 회사, 코인까지 모두 200개가 넘어요. 시장 위쪽에서 종류를 골라 보세요.' },
     { k: 'rumor', d: 40, n: '찌라시와 토론방', t: '곧 오른다, 떨어진다 하는 소문이 와요. 맞기도 하고 틀리기도 하니 몇 번 맞혔는지 보고 믿으세요.' },
     { k: 'life', d: 60, n: '생활', t: '크게 잃으면 멘탈이 깎여요. 다 떨어지면 홧김에 주식을 팔아 버리니 가끔 쉬어 주세요. 앞날을 살짝 보는 내일 신문도 여기 있어요.' },
     { k: 'short', d: 90, n: '공매도와 2배', t: '공매도는 값이 떨어지면 버는 방법이에요. 2배는 돈을 빌려 두 배로 사는 거예요. 둘 다 크게 잃을 수 있으니 조금만 해 보세요.' }
@@ -43,27 +44,27 @@
   function ezClass() { for (const o of OPENS) document.body.classList.toggle('no-' + o.k, !has(o.k)); document.body.classList.toggle('learn', lesson() < 9); }
   function coach() {
     ezClass(); const c = lesson(), e = $('coach'); e.hidden = c >= 9; if (c >= 9) return buttons();
-    const [n, t, s] = c === 2 ? [3, '샀어요. 이제 일주일을 보내 보세요', '노란 단추를 누르면 날짜가 넘어가요'] : cur ? [2, '빨간 사기 단추를 눌러 보세요', '진짜 돈이 아니니 편하게 누르세요'] : [1, '사고 싶은 회사를 하나 눌러 보세요', '값이 오를 것 같은 곳으로 고르면 돼요'];
+    const [n, t, s] = c === 2 ? [3, '샀어요. 이제 일주일을 보내 보세요', '노란 단추를 누르면 날짜가 넘어가요'] : cur ? [2, '빨간 사기 단추를 눌러 보세요', '진짜 돈이 아니니 편하게 누르세요'] : [1, '사고 싶은 것을 하나 눌러 보세요', '국내 주식, 해외 주식, 코인 다 돼요'];
     e.innerHTML = `<i>${n}</i><span><b>${t}</b><small>${s}</small></span>`; document.body.dataset.step = n; buttons();
   }
-  function openAll() { delete G.s.ez; store.set('ezdone', 1); closeSheet(); coach(); refreshAll(); }
+  function openAll() { delete G.s.ez; cat = '오늘'; store.set('ezdone', 1); closeSheet(); coach(); refreshAll(); }
   function refreshAll() { actKey = posKey = ''; cats(); buttons(); go(pane); if (cur) openStock(cur); hud(true); ticker(); }
   // 첫 주식을 사고 일주일을 보낸 뒤: 얼마가 됐는지 보여 주고 팔지 말지 고르게 한다
   function firstResult() {
     const P = Object.values(G.s.pos)[0]; if (!P) { G.s.ez.c = 0; return coach(); }
     const e = Math.round(G.eq(P) / 1e4) * 1e4, g = e - P.in, up = g >= 0; G.s.ez.c = 3; (up ? sfx.sell : sfx.lose)();
-    sheet(`<h2>일주일이 지났어요</h2><p class="sub">${esc(G.name(P.id))} 주식</p><div class="flow"><span><small>산 돈</small><b>${money(P.in)}</b></span><i aria-hidden="true">→</i><span><small>지금</small><b class="${tone(g)}">${money(e)}</b></span></div><p class="say ${tone(g)}">${Math.abs(g) < 5000 ? '거의 그대로예요' : `${money(Math.abs(g))} ${up ? '벌고 있어요' : '잃고 있어요'}`}</p><p class="sub">${up ? '지금 팔면 번 돈이 내 것이 돼요. 더 오를 것 같으면 그대로 두세요.' : '팔기 전에는 다시 오를 수도 있어요. 더 떨어질 것 같으면 지금 파세요.'}</p><button type="button" class="big sell" data-act="ezsell">지금 팔기</button><button type="button" class="big big--3" data-act="ezkeep">더 두고 보기</button>`, true);
+    sheet(`<h2>일주일이 지났어요</h2><p class="sub">${esc(G.name(P.id))}${world.by[P.id].g === '코인' ? '' : ' 주식'}</p><div class="flow"><span><small>산 돈</small><b>${money(P.in)}</b></span><i aria-hidden="true">→</i><span><small>지금</small><b class="${tone(g)}">${money(e)}</b></span></div><p class="say ${tone(g)}">${Math.abs(g) < 5000 ? '거의 그대로예요' : `${money(Math.abs(g))} ${up ? '벌고 있어요' : '잃고 있어요'}`}</p><p class="sub">${up ? '지금 팔면 번 돈이 내 것이 돼요. 더 오를 것 같으면 그대로 두세요.' : '팔기 전에는 다시 오를 수도 있어요. 더 떨어질 것 같으면 지금 파세요.'}</p><button type="button" class="big sell" data-act="ezsell">지금 팔기</button><button type="button" class="big big--3" data-act="ezkeep">더 두고 보기</button>`, true);
   }
   function graduate() {
     G.s.ez.c = 9; coach(); sfx.levelUp(); const career = G.s.mode === 'career';
-    sheet(`<h2>이게 전부예요</h2><ol class="three"><li><b>사기</b>오를 것 같은 회사를 사요</li><li><b>보내기</b>날짜를 넘겨요</li><li><b>팔기</b>값이 오르면 팔아요</li></ol><p class="sub">${career ? '이렇게 돈을 불려 <b>1억 원</b>이 되면 고시원을 나와 원룸으로 이사해요. 매달 월급 100만 원도 들어와요.' : '연말까지 돈을 얼마나 불리는지 겨뤄 보세요.'} 뉴스나 소문 같은 것은 하다 보면 하나씩 열려요.</p><button type="button" class="big" data-act="ezgo">계속하기</button>`, true); save();
+    sheet(`<h2>이게 전부예요</h2><ol class="three"><li><b>사기</b>오를 것 같은 것을 사요</li><li><b>보내기</b>날짜를 넘겨요</li><li><b>팔기</b>값이 오르면 팔아요</li></ol><p class="sub">${career ? '이렇게 돈을 불려 <b>1억 원</b>이 되면 고시원을 나와 원룸으로 이사해요. 매달 월급 100만 원도 들어와요.' : '연말까지 돈을 얼마나 불리는지 겨뤄 보세요.'} 뉴스나 소문 같은 것은 하다 보면 하나씩 열려요.</p><button type="button" class="big" data-act="ezgo">계속하기</button>`, true); save();
   }
   function unlock() {
     const z = G && G.s.ez; if (!z || z.c < 9 || open() || G.over || G.waiting) return; const o = OPENS[z.n]; if (!o || G.s.g - G.s.gStart < o.d) return;
-    z.n++; if (z.n >= OPENS.length) { delete G.s.ez; store.set('ezdone', 1); } unread = 0; ezClass(); refreshAll(); sfx.ach(); save();
+    z.n++; if (o.k === 'all') { cat = '오늘'; $('rows').scrollTop = 0; } if (z.n >= OPENS.length) { delete G.s.ez; store.set('ezdone', 1); } unread = 0; ezClass(); refreshAll(); sfx.ach(); save();
     sheet(`<small class="newtag">새로 열렸어요</small><h2>${o.n}</h2><p class="sub">${o.t}</p><button type="button" class="big" data-close>알겠어요</button>`);
   }
-  function howto() { sheet(`<h2>하는 법</h2><ol class="three"><li><b>사기</b>시장에서 오를 것 같은 회사를 눌러 사요</li><li><b>보내기</b>아래 단추로 날짜를 넘겨요</li><li><b>팔기</b>내 주식에서 값이 오른 것을 팔아요</li></ol><p class="sub">빨강은 오름, 파랑은 내림이에요. 값은 모두 그때 실제 값이고, 돈이 불어나면 더 좋은 집으로 이사해요.</p><button type="button" class="big" data-close>알겠어요</button>`); }
+  function howto() { sheet(`<h2>하는 법</h2><ol class="three"><li><b>사기</b>시장에서 오를 것 같은 것을 눌러 사요</li><li><b>보내기</b>아래 단추로 날짜를 넘겨요</li><li><b>팔기</b>내 주식에서 값이 오른 것을 팔아요</li></ol><p class="sub">빨강은 오름, 파랑은 내림이에요. 값은 모두 그때 실제 값이고, 돈이 불어나면 더 좋은 집으로 이사해요.</p><button type="button" class="big" data-close>알겠어요</button>`); }
 
   /* ---------- 첫 화면 ---------- */
   function title() {
@@ -93,7 +94,7 @@
     // 처음 하는 초보, 그리고 아직 아무것도 사 보지 않은 채 멈춰 있던 초보 판에는 하는 법부터 알려 준다
     if (G.s.level === 'easy' && !G.s.ez && !store.get('ezdone') && (!save || !G.s.st.trades)) G.s.ez = { c: 0, n: 0 };
     if (G.s.ez && G.s.ez.c === 3) G.s.ez.c = 9;
-    run = false; speed = 1; skip = 0; travel = null; snap = null; digest = null; period = null; lev = 1; cur = null; unread = 0; cat = '오늘'; document.body.classList.toggle('turn', turn()); find = $('find').value = ''; $('findbox').hidden = true; $('title').hidden = true; $('app').hidden = false; document.body.classList.add('playing');
+    run = false; speed = 1; skip = 0; travel = null; snap = null; digest = null; period = null; lev = 1; cur = null; unread = 0; cat = has('all') ? '오늘' : '국내'; document.body.classList.toggle('turn', turn()); find = $('find').value = ''; $('findbox').hidden = true; $('title').hidden = true; $('app').hidden = false; document.body.classList.add('playing');
     history.state?.inv || history.pushState({ inv: 1 }, ''); closeSheet(); cats(); rows(); go('market'); if (WIDE.matches) openStock('005930'); room(); hud(true); ticker(); buttons(); coach();
     if (lesson() === 0) hello(); else if (tuto && !save) intro(); else if (save) toast(turn() ? '그때 그날로 돌아왔어요' : '그때 그날로 돌아왔어요. ▶ 를 누르면 다시 흘러갑니다');
     else intro(true);
@@ -142,22 +143,24 @@
   function ticker() { const n = G.s.news[0]; $('ticker').dataset.to = 'news'; $('tk-text').textContent = n ? n.h : '장이 열리면 이곳에 소식이 뜹니다'; $('tk-tag').textContent = n ? (n.big ? '속보' : '소식') : '안내'; $('ticker').className = 'ticker ' + (n ? (n.tone > 0 ? 'good' : n.tone < 0 ? 'bad' : '') : ''); }
 
   /* ---------- 시장 ---------- */
-  const CATS = ['오늘', '관심', '전체', '가진 것', '많이 움직임', '반도체', '2차전지', '바이오', '미국', '코인', 'ETF', '플랫폼', '자동차', '방산', '해운·조선', '원전·전력', '엔터', '게임', '금융', '소비재', '로봇'];
+  const CATS = ['오늘', '국내', '해외', '코인', '관심', '가진 것', '많이 움직임', '전체', 'ETF', '반도체', '2차전지', '바이오', '플랫폼', '자동차', '방산', '해운·조선', '원전·전력', '엔터', '게임', '금융', '소비재', '로봇'];
   function cats() { $('cats').innerHTML = `<button type="button" id="b-find" aria-label="종목 찾기" class="${find !== '' || !$('findbox').hidden ? 'on' : ''}">${ic('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', 18)}</button>` + CATS.map((c) => `<button type="button" role="tab" aria-selected="${c === cat}" class="${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join(''); }
   const live = (m) => world.listed(m.id, G.s.g) && !(m.id === 'lunc' && G.date >= '2022-05-20');
+  // 가진 것, 누구나 아는 것부터
+  const known = (L) => { const K = Object.keys(KNOWN), at = (m) => (G.s.pos[m.id] ? -1 : K.includes(m.id) ? K.indexOf(m.id) : 99); return [...L].sort((a, b) => at(a) - at(b)); };
   function rowList() {
-    let L = world.list.filter(live); if (!has('all')) return [...new Set([...Object.keys(G.s.pos), ...Object.keys(KNOWN)])].map((i) => L.find((m) => m.id === i)).filter(Boolean); const q = find.trim().toLowerCase().replace(/\s/g, '');
+    let L = world.list.filter(live); if (!has('all')) return known(L).filter((m) => (KNOWN[m.id] || G.s.pos[m.id]) && area(m) === cat); const q = find.trim().toLowerCase().replace(/\s/g, '');
     if (q) return L.filter((m) => (G.name(m.id) + m.name + m.id + m.g).toLowerCase().replace(/\s/g, '').includes(q));
     // 오늘: 가진 것, 소문난 것, 크게 움직인 것, 누구나 아는 것만 짧게
-    if (cat === '오늘') { const ids = [...Object.keys(G.s.pos), ...fav, ...(G.s.level === 'easy' ? ['005930', '035720', '005380', 'aapl', 'tsla', 'btc'] : []), ...G.s.rumors.filter((r) => G.s.g - r.g < 10).slice(0, 3).map((r) => r.id), ...L.filter((m) => m.fake).map((m) => m.id), ...L.map((m) => [m.id, Math.abs(G.change(m.id))]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]), '005930', 'tsla', 'nvda', 'btc', '035720', '000660', '005380']; return [...new Set(ids)].map((i) => L.find((m) => m.id === i)).filter(Boolean); }
-    if (cat === '관심') L = L.filter((m) => fav.includes(m.id)); else if (cat === '가진 것') L = L.filter((m) => G.s.pos[m.id]); else if (cat === '많이 움직임') L = L.map((m) => [m, Math.abs(G.change(m.id))]).sort((a, b) => b[1] - a[1]).slice(0, 15).map((x) => x[0]); else if (cat !== '전체') L = L.filter((m) => m.g === cat);
+    if (cat === '오늘') { const ids = [...Object.keys(G.s.pos), ...fav, ...(G.s.level === 'easy' ? ['005930', '035720', 'aapl', 'tsla', 'btc', 'nke'] : []), ...G.s.rumors.filter((r) => G.s.g - r.g < 10).slice(0, 3).map((r) => r.id), ...L.filter((m) => m.fake).map((m) => m.id), ...L.map((m) => [m.id, Math.abs(G.change(m.id))]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]), '005930', 'tsla', 'nvda', 'btc', '035720', '000660', '005380']; return [...new Set(ids)].map((i) => L.find((m) => m.id === i)).filter(Boolean); }
+    if (cat === '관심') L = L.filter((m) => fav.includes(m.id)); else if (cat === '가진 것') L = L.filter((m) => G.s.pos[m.id]); else if (cat === '많이 움직임') L = L.map((m) => [m, Math.abs(G.change(m.id))]).sort((a, b) => b[1] - a[1]).slice(0, 15).map((x) => x[0]); else if (AREA.includes(cat)) L = known(L.filter((m) => !m.fake && m.g !== 'ETF' && area(m) === cat)); else if (cat !== '전체') L = L.filter((m) => m.g === cat);
     if (cat === '전체') { const f = L.filter((m) => m.fake), p = L.filter((m) => G.s.pos[m.id] && !m.fake); L = [...p, ...f, ...L.filter((m) => !m.fake && !G.s.pos[m.id])]; } return L;
   }
   const badge = (m) => `<i class="lg" style="--h:${HUE[m.g] ?? 0}">${esc(G.name(m.id).replace(/^KODEX /, 'K').slice(0, /^[A-Z]/.test(G.name(m.id)) ? 2 : 1))}</i>`;
   function spark(id) { const c = world.px[id].c, g = G.s.g, a = []; for (let i = Math.max(0, g - 22); i < g; i++) if (c[i]) a.push(c[i]); a.push(G.price(id)); if (a.length < 2) return ''; const mn = Math.min(...a), mx = Math.max(...a), w = 62, h = 24; const p = a.map((v, i) => `${(i / (a.length - 1) * w).toFixed(1)},${(h - 2 - (v - mn) / (mx - mn || 1) * (h - 4)).toFixed(1)}`).join(' '); return `<svg class="sp ${tone(a[a.length - 1] / a[0] - 1)}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${p}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`; }
   let rowEls = [];
   function rows() {
-    const L = rowList(); const ez = !has('all'); $('rows').innerHTML = (ez ? '<p class="ezh"><b>어느 회사 주식을 살까요?</b><span><i class="up">빨강</i>은 오름, <i class="dn">파랑</i>은 내림</span></p>' : '') + (L.length ? L.map((m) => { const P = G.s.pos[m.id]; return `<button type="button" class="row${m.id === cur ? ' sel' : ''}" data-s="${m.id}">${badge(m)}<span class="nm"><b>${esc(G.name(m.id))}</b><small>${P ? `<u class="${P.d > 0 ? 'L' : 'S'}">${P.d > 0 ? '보유' : '공매도'}</u>` : ''}${ez ? KNOWN[m.id] || m.g : m.fake ? '가상 종목' : m.g}</small></span>${spark(m.id)}<span class="pr"><b></b><em></em></span></button>`; }).join('') : `<p class="none">${find ? '그런 이름은 없어요. 아직 상장하기 전일 수도 있어요.' : cat === '관심' ? '종목 화면에서 별을 누르면<br>여기에 모입니다.' : cat === '가진 것' ? '아직 가진 종목이 없어요.' : '이때는 살 수 있는 종목이 없어요.'}</p>`) + (ez && lesson() >= 9 ? '<p class="ezt">더 많은 회사와 기능은 하다 보면 하나씩 열려요.<button type="button" data-act="ezall">지금 다 열기</button></p>' : '');
+    const L = rowList(); const ez = !has('all'); $('rows').innerHTML = (ez ? `<div class="areas" role="tablist">${AREA.map((a) => `<button type="button" role="tab" aria-selected="${a === cat}" class="${a === cat ? 'on' : ''}" data-c="${a}">${a === '코인' ? a : a + ' 주식'}</button>`).join('')}</div><p class="ezh"><b>${cat === '코인' ? '어떤 코인을 살까요?' : '어느 회사 주식을 살까요?'}</b><span><i class="up">빨강</i>은 오름, <i class="dn">파랑</i>은 내림</span></p>` : '') + (L.length ? L.map((m) => { const P = G.s.pos[m.id]; return `<button type="button" class="row${m.id === cur ? ' sel' : ''}" data-s="${m.id}">${badge(m)}<span class="nm"><b>${esc(G.name(m.id))}</b><small>${P ? `<u class="${P.d > 0 ? 'L' : 'S'}">${P.d > 0 ? '보유' : '공매도'}</u>` : ''}${ez ? KNOWN[m.id] || m.g : m.fake ? '가상 종목' : m.g}</small></span>${spark(m.id)}<span class="pr"><b></b><em></em></span></button>`; }).join('') : `<p class="none">${find ? '그런 이름은 없어요. 아직 상장하기 전일 수도 있어요.' : cat === '관심' ? '종목 화면에서 별을 누르면<br>여기에 모입니다.' : cat === '가진 것' ? '아직 가진 종목이 없어요.' : '이때는 살 수 있는 종목이 없어요.'}</p>`) + (ez && cat === '코인' && G.date < '2017-11-09' ? '<p class="ezt">이때는 살 수 있는 코인이 적어요. 이더리움과 리플은 2017년 11월에 나와요.</p>' : '') + (ez && lesson() >= 9 ? '<p class="ezt">더 많은 종목과 기능은 하다 보면 하나씩 열려요.<button type="button" data-act="ezall">지금 다 열기</button></p>' : '');
     rowEls = [...$('rows').querySelectorAll('.row')].map((e) => ({ id: e.dataset.s, p: e.querySelector('.pr b'), c: e.querySelector('.pr em'), e, v: 0 })); rowTick(true);
   }
   function rowTick(all) {
