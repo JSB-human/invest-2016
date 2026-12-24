@@ -20,7 +20,7 @@ h+=`<main>
 <div class="tw"><table><thead><tr><th scope="col">해</th><th scope="col">코스피</th><th scope="col">많이 오른 종목</th><th scope="col">많이 떨어진 종목</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
 <aside class="ad" data-ad hidden aria-label="광고"></aside>
 <h2>날짜 넘기기와 사고팔기</h2>
-<p>초보와 보통에서는 ‘다음 날’, ‘일주일’, ‘한 달’을 누를 때만 시간이 갑니다. 급할 것 없으니 소식과 토론방을 읽고 정하세요. 한 달을 넘기다가도 강제 청산이 가까워지면 저절로 멈춥니다. 잘못 산 것은 날짜를 넘기기 전까지 되돌릴 수 있습니다. 고수에서는 시간이 저절로 흐르고 멈춘 동안에는 주문할 수 없습니다.</p>
+<p>초보와 보통에서는 아래 단추로 하루, 일주일, 한 달을 넘길 때만 시간이 갑니다. 초보로 처음 하면 하는 법을 하나씩 알려 주고, 소식과 찌라시, 공매도 같은 것은 날짜가 지나면 차례로 열립니다. 급할 것 없으니 소식과 토론방을 읽고 정하세요. 한 달을 넘기다가도 강제 청산이 가까워지면 저절로 멈춥니다. 잘못 산 것은 날짜를 넘기기 전까지 되돌릴 수 있습니다. 고수에서는 시간이 저절로 흐르고 멈춘 동안에는 주문할 수 없습니다.</p>
 <h2>강제 청산 피하기</h2>
 <p>빌려서 사면 정해진 만큼 값이 움직였을 때 증권사가 알아서 정리합니다. 나중에 값이 돌아와도 소용이 없습니다.</p>
 <div class="tw"><table><thead><tr><th scope="col">크기</th><th scope="col">샀을 때 버티는 하락</th><th scope="col">공매도에서 버티는 상승</th></tr></thead><tbody><tr><th scope="row">안 빌림</th><td>끝까지</td><td>82%</td></tr><tr><th scope="row">2배</th><td>44%</td><td>36%</td></tr><tr><th scope="row">3배</th><td>26%</td><td>21%</td></tr><tr><th scope="row">5배</th><td>11%</td><td>9%</td></tr></tbody></table></div>
