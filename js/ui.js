@@ -250,7 +250,8 @@
       <div class="graph">${netSvg(s.hist, 320, 90, r.ref)}<small><i class="k1"></i>나 <i class="k2"></i>코스피</small></div>
       <h3>월급까지 그냥 묻어 뒀다면</h3><ul class="cmp">${cmp('삼성전자', r.sam)}${cmp('비트코인', r.btc)}${cmp('KODEX 200', r.etf)}</ul>
       <ul class="facts"><li><span>가장 잘한 거래</span><b>${s.st.best && s.st.best.pnl > 0 ? `${esc(s.st.best.n)} +${money(s.st.best.pnl)}` : '없음'}</b></li><li><span>가장 아픈 거래</span><b>${s.st.worst && s.st.worst.pnl < 0 ? `${esc(s.st.worst.n)} −${money(-s.st.worst.pnl)}` : '없음'}</b></li><li><span>거래 / 이긴 비율</span><b>${s.st.trades}번 / ${s.st.sold ? Math.round(s.st.win / s.st.sold * 100) : 0}%</b></li><li><span>강제 청산 / 뇌동매매</span><b>${s.st.liq}번 / ${s.st.panic}번</b></li></ul>
-      <button type="button" class="big" data-act="card">성적표 그림 저장</button><button type="button" class="big big--3" data-act="again">처음 화면으로</button>`, true);
+      <button type="button" class="big" data-act="card">성적표 그림 저장</button><button type="button" class="big big--3" data-act="again">처음 화면으로</button><aside class="ad end-ad" data-ad hidden aria-label="광고"></aside>`, true);
+    window.showAds?.();
   }
   async function card() {
     const s = G.s, r = result(), c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, x = c.getContext('2d'), F = (w, z, f = '"Pretendard Variable", Pretendard, sans-serif') => { x.font = `${w} ${z}px ${f}`; }; const im = new Image(); im.src = `./assets/room-${G.house()}.webp`; await im.decode().catch(() => {});
