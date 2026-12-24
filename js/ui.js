@@ -14,7 +14,7 @@
 
   const won = Talk.won, esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const money = (n) => { const s = n < 0 ? '-' : ''; n = Math.abs(Math.round(n)); if (n >= 1e12) return s + (n / 1e12).toFixed(n >= 1e13 ? 1 : 2) + '조 원'; if (n >= 1e8) { const e = Math.floor(n / 1e8), m = Math.floor((n % 1e8) / 1e4); return s + e.toLocaleString() + '억' + (e < 1000 && m ? ' ' + m.toLocaleString() + '만' : '') + ' 원'; } if (n >= 1e4) return s + Math.floor(n / 1e4).toLocaleString() + '만 원'; return s + n.toLocaleString() + '원'; };
-  const pct = (r, d = 1) => (r >= 0 ? '+' : '−') + Math.abs(r * 100).toFixed(Math.abs(r) >= 10 ? 0 : d) + '%';
+  const pct = (r, d = 1) => (Math.abs(r * 100) < .5 / 10 ** d ? '' : r > 0 ? '+' : '−') + Math.abs(r * 100).toFixed(Math.abs(r) >= 10 ? 0 : d) + '%';
   const tone = (r) => r > 0.00005 ? 'up' : r < -0.00005 ? 'dn' : '';
   const day = (d) => d.replace(/-/g, '.'), dow = (d) => '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
 
