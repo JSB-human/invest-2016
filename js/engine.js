@@ -5,7 +5,7 @@
   // 균형 값은 여기서만 고친다
   const BAL = {
     start: 10000000,
-    dayMs: 4000,                 // 1배속에서 하루가 지나는 시간
+    dayMs: 8000,                 // 1배속에서 하루가 지나는 시간
     fee: 0.0015,                 // 사고팔 때 수수료
     levRate: 0.08, shortRate: 0.05, loanRate: 0.07, // 1년 이자
     keep: 0.10,                  // 남은 돈이 전체 금액의 10% 아래로 내려가면 강제 청산
@@ -15,9 +15,9 @@
     vipFee: 1000000
   };
   const LEVELS = {
-    easy:   { name: '초보', salary: 1000000, levs: [1, 2],       papers: 3, pauseTrade: true,  record: true,  autoStop: true },
-    normal: { name: '보통', salary: 500000,  levs: [1, 2, 3],    papers: 0, pauseTrade: true,  record: true,  autoStop: false },
-    hard:   { name: '고수', salary: 300000,  levs: [1, 2, 3, 5], papers: 0, pauseTrade: false, record: false, autoStop: false }
+    easy:   { name: '초보', salary: 1000000, levs: [1, 2],       papers: 3, turn: true,  pauseTrade: true,  record: true,  autoStop: true },
+    normal: { name: '보통', salary: 500000,  levs: [1, 2, 3],    papers: 0, turn: true,  pauseTrade: true,  record: true,  autoStop: false },
+    hard:   { name: '고수', salary: 300000,  levs: [1, 2, 3, 5], papers: 0, turn: false, pauseTrade: false, record: false, autoStop: false }
   };
   const HOUSES = [
     { min: -Infinity, name: '신림동 고시원' },

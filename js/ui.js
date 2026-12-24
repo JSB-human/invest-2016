@@ -18,7 +18,8 @@
   const tone = (r) => r > 0.00005 ? 'up' : r < -0.00005 ? 'dn' : '';
   const day = (d) => d.replace(/-/g, '.'), dow = (d) => '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
 
-  let world, listData, G = null, run = false, speed = 1, skip = 0, pane = 'market', cur = null, cat = '전체', find = '', feedTab = 'news', stTab = 'talk', bars = 45, level = store.get('level') || 'easy', unread = 0, sheetPause = false, tuto = !store.get('seen');
+  let world, listData, G = null, run = false, speed = 1, skip = 0, pane = 'market', cur = null, cat = '오늘', find = '', feedTab = 'news', stTab = 'talk', bars = 45, level = store.get('level') || 'easy', unread = 0, sheetPause = false, tuto = !store.get('seen'), part = store.get('part') || 0.25, lev = 1, travel = null, snap = null, digest = null;
+  const turn = () => !!(G && G.L.turn);
   const cache = {};
   async function boot() { listData = await (await fetch('./data/list.json?v=' + V)).json(); }
   const loadYear = async (y) => cache[y] ||= await (await fetch(`./data/${y}.json?v=${V}`)).json();
@@ -27,14 +28,14 @@
   /* ---------- 첫 화면 ---------- */
   function title() {
     $('lv').innerHTML = Object.entries(LEVELS).map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === level}" data-l="${k}" class="${k === level ? 'on' : ''}">${l.name}</button>`).join('');
-    $('lv-note').textContent = { easy: '앞날을 살짝 보는 내일 신문이 해마다 3장. 2배까지 빌려서 살 수 있어요.', normal: '미래를 볼 수 없어요. 뉴스와 소문만 보고 판단합니다. 3배까지.', hard: '멈춘 동안에는 주문이 안 되고, 찌라시방 성적도 안 보여요. 5배까지.' }[level];
+    $('lv-note').textContent = { easy: '누를 때만 날짜가 넘어가요. 앞날을 살짝 보는 내일 신문이 해마다 3장.', normal: '누를 때만 날짜가 넘어가요. 앞날은 볼 수 없고 3배까지 빌릴 수 있어요.', hard: '시간이 저절로 흘러요. 멈춘 동안에는 주문이 안 돼요. 5배까지.' }[level];
     const s = store.get('save'); $('t-cont').hidden = !s; if (s) $('t-cont').innerHTML = `이어서 하기 <small>${day(s.date)} · ${LEVELS[s.level].name} · ${money(s.netv)}</small>`;
     $('t-go').className = 'big'; $('t-go').textContent = s ? '2016년부터 새로 시작' : '2016년부터 시작'; if (s) $('t-go').classList.add('big--3'); $('t-cont').className = 'big';
   }
   const YEARS = { 2016: '브렉시트와 트럼프', 2017: '비트코인 광풍', 2018: '검은 10월', 2019: '무역 전쟁', 2020: '코로나와 동학개미', 2021: '삼천피와 게임스톱', 2022: '금리와 루나', 2023: '에코프로와 챗GPT', 2024: '엔비디아와 계엄', 2025: '사천피', 2026: '구천피, 그리고 반토막' };
   function yearSheet() {
     const b = store.get('best') || {};
-    sheet(`<h2>어느 해로 갈까요?</h2><p class="sub">1,000만 원으로 한 해를 삽니다. 천천히 하면 15분쯤 걸리고, 빠르게 돌릴 수도 있어요.</p><div class="years">${Object.entries(YEARS).map(([y, t]) => { const r = b['y' + y]; return `<button type="button" data-year="${y}"><b>${y}</b><span>${t}</span><em class="${r ? 'has' : ''}">${r ? r.g : ''}</em></button>`; }).join('')}</div><button type="button" class="ghost" data-close>닫기</button>`);
+    sheet(`<h2>어느 해로 갈까요?</h2><p class="sub">1,000만 원으로 한 해를 삽니다. 하루씩, 일주일씩, 한 달씩 넘기며 해 보세요.</p><div class="years">${Object.entries(YEARS).map(([y, t]) => { const r = b['y' + y]; return `<button type="button" data-year="${y}"><b>${y}</b><span>${t}</span><em class="${r ? 'has' : ''}">${r ? r.g : ''}</em></button>`; }).join('')}</div><button type="button" class="ghost" data-close>닫기</button>`);
   }
   async function start(mode, year, save) {
     A.startBGM(); wait('그때 시세를 가져오는 중');
@@ -47,26 +48,26 @@
       if (save) for (let k = 2015; k < y - 1; k++) world.year(k).catch(() => {});
     } catch { closeSheet(); return sheet('<h2>시세를 못 가져왔어요</h2><p class="sub">인터넷 연결을 확인하고 다시 눌러 주세요.</p><button type="button" class="big" data-close>알겠어요</button>'); }
     G = save ? Game.restore(world, window.EVENTS, save, on) : new Game(world, window.EVENTS, { mode, year, level }, on);
-    run = false; speed = 1; skip = 0; cur = null; unread = 0; cat = '전체'; find = $('find').value = ''; $('findbox').hidden = true; $('title').hidden = true; $('app').hidden = false; document.body.classList.add('playing');
+    run = false; speed = 1; skip = 0; travel = null; snap = null; digest = null; lev = 1; cur = null; unread = 0; cat = '오늘'; document.body.classList.toggle('turn', turn()); find = $('find').value = ''; $('findbox').hidden = true; $('title').hidden = true; $('app').hidden = false; document.body.classList.add('playing');
     closeSheet(); cats(); rows(); go('market'); if (WIDE.matches) openStock('005930'); room(); hud(true); ticker(); buttons();
-    if (tuto && !save) intro(); else if (save) toast('그때 그날로 돌아왔어요. ▶ 를 누르면 다시 흘러갑니다');
+    if (tuto && !save) intro(); else if (save) toast(turn() ? '그때 그날로 돌아왔어요' : '그때 그날로 돌아왔어요. ▶ 를 누르면 다시 흘러갑니다');
     else intro(true);
   }
   function intro(short) {
     const s = G.s, l = G.L; tuto = false; store.set('seen', 1);
     sheet(`<div class="cardimg" style="background-image:url(./assets/room-0.webp)"></div><h2>${G.date.slice(0, 4)}년 첫 거래일</h2>
       <ul class="how"><li>빨강은 오름, 파랑은 내림. <b>모든 값은 실제 시세</b>예요.</li>
-      ${short ? '' : '<li>오를 것 같으면 <b>사기</b>, 떨어질 것 같으면 <b>공매도</b>.</li><li>소식 칸의 찌라시는 맞기도 하고 틀리기도 해요.</li>'}
+      ${short ? '' : '<li>종목을 고르고 <b>사기</b>를 누르면 바로 사져요. 잘못 눌렀으면 되돌릴 수 있어요.</li><li>소식 칸의 찌라시는 맞기도 하고 틀리기도 해요.</li>'}
       <li>매달 월급에서 <b>${money(l.salary)}</b>이 들어와요.${s.mode === 'career' ? ' 목표는 100억, 여의도 펜트하우스.' : ''}</li>
-      ${l.pauseTrade ? '<li>생각할 시간이 필요하면 멈추세요. 멈춰도 주문할 수 있어요.</li>' : '<li><b>고수는 멈춘 동안 주문할 수 없어요.</b></li>'}</ul>
+      ${l.pauseTrade ? '<li><b>다음 날</b>을 누를 때만 시간이 가요. 천천히 생각하세요.</li>' : '<li><b>고수는 시간이 저절로 흐르고, 멈춘 동안 주문할 수 없어요.</b></li>'}</ul>
       <button type="button" class="big" data-act="open">장 열기</button>`);
   }
   function wait(t) { sheet(`<div class="wait"><i></i><p>${t}</p></div>`); }
 
   /* ---------- 창 ---------- */
   let sheetLock = false;
-  function sheet(html, lock) { $('push').replaceChildren(); $('band').hidden = true; $('sheet').innerHTML = html; $('sheet').scrollTop = 0; $('veil').hidden = false; sheetLock = !!lock; if (G && !G.over && run && G.L.pauseTrade) { sheetPause = true; run = false; buttons(); } }
-  function closeSheet() { $('veil').hidden = true; $('sheet').innerHTML = ''; ord = null; if (sheetPause) { sheetPause = false; run = true; buttons(); } }
+  function sheet(html, lock) { $('push').replaceChildren(); $('band').hidden = true; $('sheet').innerHTML = html; $('sheet').scrollTop = 0; $('veil').hidden = false; sheetLock = !!lock; if (turn()) halt(true); else if (G && !G.over && run && G.L.pauseTrade) { sheetPause = true; run = false; buttons(); } }
+  function closeSheet() { $('veil').hidden = true; $('sheet').innerHTML = ''; if (sheetPause) { sheetPause = false; run = true; buttons(); } }
   const open = () => !$('veil').hidden;
 
   /* ---------- 위쪽 ---------- */
@@ -81,16 +82,24 @@
     let risk = 9; for (const i in s.pos) risk = Math.min(risk, G.risk(s.pos[i])); const e = $('edge'); e.className = 'edge' + (risk < 0.03 ? ' hot2' : risk < 0.08 ? ' hot' : ''); beat(risk);
   }
   let beatAt = 0; function beat(r) { if (r > 0.08 || !run) return; const t = performance.now(); if (t - beatAt > (r < 0.03 ? 520 : 900)) { beatAt = t; sfx.heart(); if (r < 0.03 && navigator.vibrate) navigator.vibrate(18); } }
-  function buttons() { $('b-play').innerHTML = run ? I.pause : I.play; $('b-play').classList.toggle('go', !run); $('b-speed').textContent = tense ? '느리게' : speed + '배'; $('b-skip').innerHTML = I.skip; $('b-skip').classList.toggle('on', skip > 0); }
-  function ticker() { const n = G.s.news[0]; $('tk-text').textContent = n ? n.h : '장이 열리면 이곳에 소식이 뜹니다'; $('tk-tag').textContent = n ? (n.big ? '속보' : '소식') : '안내'; $('ticker').className = 'ticker ' + (n ? (n.tone > 0 ? 'good' : n.tone < 0 ? 'bad' : '') : ''); }
+  function buttons() { $('b-play').innerHTML = run ? I.pause : I.play; $('b-play').classList.toggle('go', !run); $('b-speed').textContent = tense ? '느리게' : speed + '배'; $('b-skip').innerHTML = I.skip; $('b-skip').classList.toggle('on', skip > 0);
+    if (turn()) $('next').innerHTML = travel ? `<button type="button" class="nx stop" data-act="halt">${travel.rest ? '쉬는 중' : '멈추기'}</button>` : '<button type="button" class="nx day" data-act="go1">다음 날</button><button type="button" class="nx" data-act="go5">일주일</button><button type="button" class="nx" data-act="go21">한 달</button>'; }
+  // 며칠 사이 있었던 일을 한 줄로 모아 보여 준다
+  function digestLine() {
+    const d = digest, one = d.news.find((n) => n.mine) || d.news.find((n) => n.big) || d.news[0], r = d.rumors[0], k = d.news.length + d.rumors.length + (d.pay ? 1 : 0); if (!k) return;
+    $('tk-tag').textContent = one ? (one.mine ? '내 종목' : one.big ? '속보' : '소식') : r ? '찌라시' : '월급'; $('tk-text').textContent = (one ? one.h : r ? r : `저축 +${money(d.pay)}`) + (k > 1 ? ` 외 ${k - 1}건` : ''); $('ticker').className = 'ticker ' + (one ? (one.tone > 0 ? 'good' : one.tone < 0 ? 'bad' : '') : ''); $('ticker').dataset.to = one || !r ? 'news' : 'rumor';
+  }
+  function ticker() { const n = G.s.news[0]; $('ticker').dataset.to = 'news'; $('tk-text').textContent = n ? n.h : '장이 열리면 이곳에 소식이 뜹니다'; $('tk-tag').textContent = n ? (n.big ? '속보' : '소식') : '안내'; $('ticker').className = 'ticker ' + (n ? (n.tone > 0 ? 'good' : n.tone < 0 ? 'bad' : '') : ''); }
 
   /* ---------- 시장 ---------- */
-  const CATS = ['전체', '가진 것', '많이 움직임', '반도체', '2차전지', '바이오', '미국', '코인', 'ETF', '플랫폼', '자동차', '방산', '해운·조선', '원전·전력', '엔터', '게임', '금융', '소비재', '로봇'];
+  const CATS = ['오늘', '전체', '가진 것', '많이 움직임', '반도체', '2차전지', '바이오', '미국', '코인', 'ETF', '플랫폼', '자동차', '방산', '해운·조선', '원전·전력', '엔터', '게임', '금융', '소비재', '로봇'];
   function cats() { $('cats').innerHTML = `<button type="button" id="b-find" aria-label="종목 찾기" class="${find !== '' || !$('findbox').hidden ? 'on' : ''}">${ic('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', 18)}</button>` + CATS.map((c) => `<button type="button" role="tab" aria-selected="${c === cat}" class="${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join(''); }
   const live = (m) => world.listed(m.id, G.s.g) && !(m.id === 'lunc' && G.date >= '2022-05-20');
   function rowList() {
     let L = world.list.filter(live); const q = find.trim().toLowerCase().replace(/\s/g, '');
     if (q) return L.filter((m) => (G.name(m.id) + m.name + m.id + m.g).toLowerCase().replace(/\s/g, '').includes(q));
+    // 오늘: 가진 것, 소문난 것, 크게 움직인 것, 누구나 아는 것만 짧게
+    if (cat === '오늘') { const ids = [...Object.keys(G.s.pos), ...G.s.rumors.filter((r) => G.s.g - r.g < 10).slice(0, 3).map((r) => r.id), ...L.filter((m) => m.fake).map((m) => m.id), ...L.map((m) => [m.id, Math.abs(G.change(m.id))]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]), '005930', 'tsla', 'nvda', 'btc', '035720', '000660', '005380']; return [...new Set(ids)].map((i) => L.find((m) => m.id === i)).filter(Boolean); }
     if (cat === '가진 것') L = L.filter((m) => G.s.pos[m.id]); else if (cat === '많이 움직임') L = L.map((m) => [m, Math.abs(G.change(m.id))]).sort((a, b) => b[1] - a[1]).slice(0, 15).map((x) => x[0]); else if (cat !== '전체') L = L.filter((m) => m.g === cat);
     if (cat === '전체') { const f = L.filter((m) => m.fake), p = L.filter((m) => G.s.pos[m.id] && !m.fake); L = [...p, ...f, ...L.filter((m) => !m.fake && !G.s.pos[m.id])]; } return L;
   }
@@ -116,8 +125,8 @@
     if (!cur) return; const p = G.price(cur), c = G.change(cur), P = G.s.pos[cur], m = world.by[cur];
     if (!p) { if (!WIDE.matches) backStock(); return; }
     $('st-p').textContent = won(p); $('st-c').className = tone(c); $('st-c').textContent = world.halted(cur, G.s.g) ? '거래정지' : pct(c);
-    const b = G.blocked(cur), sh = G.canShort(cur), key = [cur, !!P, P && P.d, b, sh].join();
-    if (key !== actKey || full) { actKey = key; $('st-act').innerHTML = b && !/잠시/.test(b) ? `<p>${b}</p>` : P ? `<button type="button" class="b-sell" data-act="sell">${P.d > 0 ? '팔기' : '공매도 갚기'}</button><button type="button" class="${P.d > 0 ? 'b-buy' : 'b-short'}" data-act="${P.d > 0 ? 'buy' : 'short'}">${P.d > 0 ? '더 사기' : '더 치기'}</button>` : `<button type="button" class="b-short${sh ? ' no' : ''}" data-act="short">공매도</button><button type="button" class="b-buy" data-act="buy">사기</button>`; }
+    const b = G.blocked(cur), sh = G.canShort(cur), levs = m.fake ? [1] : G.L.levs, lv = levs.includes(lev) ? lev : 1, amt = G.s.cash * part, poor = G.s.cash < 10000, q = amt * lv / p, l0 = lv > 1 ? G.liqPrice({ d: P ? P.d : 1, q, e: p, m: amt, id: cur }) : 0, key = [cur, !!P, P && P.d, b, sh, part, lv, money(amt), lv > 1 ? Math.round(l0) : 0].join();
+    if (key !== actKey || full) { actKey = key; $('st-act').innerHTML = b && !/잠시/.test(b) ? `<p>${b}</p>` : `<div class="pick" role="group" aria-label="넣을 돈">${[0.1, 0.25, 0.5, 1].map((x) => `<button type="button" data-part="${x}" aria-pressed="${x === part}" class="${x === part ? 'on' : ''}">${x === 1 ? '전부' : x * 100 + '%'}</button>`).join('')}${levs.length > 1 ? `<button type="button" class="lv1${lv > 1 ? ' on' : ''}" data-act="lev" aria-label="빌려서 키우기, 지금 ${lv}배">${lv}배</button>` : ''}</div>${lv > 1 ? `<p class="warn">${lv}배: <b>${won(l0)}</b>${P && P.d < 0 ? '까지 오르면' : '까지 떨어지면'} 강제로 끝나요${P || sh ? '' : `. 공매도는 <b>${won(G.liqPrice({ d: -1, q, e: p, m: amt, id: cur }))}</b>까지 오르면`}</p>` : ''}<div class="fire">${P ? `<button type="button" class="b-sell" data-sell="1">전부 ${P.d > 0 ? '팔기' : '갚기'}</button><button type="button" class="b-sell half" data-sell="0.5">절반</button><button type="button" class="${P.d > 0 ? 'b-buy' : 'b-short'}" data-act="${P.d > 0 ? 'buy' : 'short'}" ${poor ? 'disabled' : ''}>${P.d > 0 ? '더 사기' : '더 치기'}<small>${poor ? '현금 없음' : money(amt)}</small></button>` : `<button type="button" class="b-short side${sh ? ' no' : ''}" data-act="short">공매도</button><button type="button" class="b-buy" data-act="buy" ${poor ? 'disabled' : ''}>사기<small>${poor ? '현금 없음' : money(amt)}</small></button>`}</div>`; }
     $('p-stock').classList.toggle('has', !!P);
     if (P) {
       const e = G.eq(P), g = e - P.in, l = G.liqPrice(P), rk = G.risk(P), k = [cur, P.sl, P.tp, Math.round(P.q * 1e6), l > 0].join();
@@ -156,12 +165,12 @@
   /* ---------- 내 주식 · 소식 · 생활 ---------- */
   function mine() {
     const s = G.s, L = Object.values(s.pos).map((p) => ({ p, e: G.eq(p) })).sort((a, b) => b.e - a.e), tot = L.reduce((a, b) => a + b.e, 0), gain = L.reduce((a, b) => a + b.e - b.p.in, 0);
-    $('p-mine').innerHTML = `<div class="sum"><div><small>투자한 돈</small><b>${money(tot)}</b></div><div><small>지금 손익</small><b class="${tone(gain)}">${gain >= 0 ? '+' : '−'}${money(Math.abs(gain))}</b></div><div><small>쓸 수 있는 현금</small><b>${money(s.cash)}</b></div></div>${L.length ? L.map(({ p, e }) => { const g = e - p.in, rk = G.risk(p); return `<button type="button" class="hold" data-s="${p.id}">${badge(world.by[p.id])}<span class="nm"><b>${esc(G.name(p.id))}</b><small><u class="${p.d > 0 ? 'L' : 'S'}">${p.d > 0 ? '보유' : '공매도'}${p.q * p.e / p.m > 1.15 ? ' ' + (p.q * p.e / p.m).toFixed(1).replace('.0', '') + '배' : ''}</u>${rk < 0.15 ? `<u class="W">청산까지 ${(Math.max(0, p.d > 0 ? 1 - 1 / (1 + rk) : rk) * 100).toFixed(0)}%</u>` : won(p.e)}</small></span><span class="pr"><b>${money(e)}</b><em class="${tone(g)}">${pct(g / p.in)}</em></span></button>`; }).join('') : '<p class="none">아직 가진 종목이 없어요.<br>시장에서 종목을 눌러 보세요.</p>'}${s.log.length ? `<h3 class="h3">지난 거래</h3>${s.log.slice(0, 15).map((r) => `<div class="lg-row"><span><b>${esc(r.n)}</b><small>${day(r.date)}${r.d < 0 ? ' · 공매도' : ''}${r.why ? ' · ' + r.why : ''}</small></span><em class="${tone(r.pnl)}">${r.pnl >= 0 ? '+' : '−'}${money(Math.abs(r.pnl))}<small>${pct(r.roi)}</small></em></div>`).join('')}` : ''}`;
+    $('p-mine').innerHTML = `<div class="sum"><div><small>투자한 돈</small><b>${money(tot)}</b></div><div><small>지금 손익</small><b class="${tone(gain)}">${gain >= 0 ? '+' : '−'}${money(Math.abs(gain))}</b></div><div><small>쓸 수 있는 현금</small><b>${money(s.cash)}</b></div></div>${L.length ? L.map(({ p, e }) => { const g = e - p.in, rk = G.risk(p); return `<div class="holdw"><button type="button" class="hold" data-s="${p.id}">${badge(world.by[p.id])}<span class="nm"><b>${esc(G.name(p.id))}</b><small><u class="${p.d > 0 ? 'L' : 'S'}">${p.d > 0 ? '보유' : '공매도'}${p.q * p.e / p.m > 1.15 ? ' ' + (p.q * p.e / p.m).toFixed(1).replace('.0', '') + '배' : ''}</u>${rk < 0.15 ? `<u class="W">청산까지 ${(Math.max(0, p.d > 0 ? 1 - 1 / (1 + rk) : rk) * 100).toFixed(0)}%</u>` : won(p.e)}</small></span><span class="pr"><b>${money(e)}</b><em class="${tone(g)}">${pct(g / p.in)}</em></span></button><button type="button" class="qs" data-q="s:${p.id}">${p.d > 0 ? '팔기' : '갚기'}</button></div>`; }).join('') + (L.length > 1 ? '<button type="button" class="allout" data-act="all">모두 정리하기</button>' : '') : '<p class="none">아직 가진 종목이 없어요.<br>시장에서 종목을 눌러 보세요.</p>'}${s.log.length ? `<h3 class="h3">지난 거래</h3>${s.log.slice(0, 15).map((r) => `<div class="lg-row"><span><b>${esc(r.n)}</b><small>${day(r.date)}${r.d < 0 ? ' · 공매도' : ''}${r.why ? ' · ' + r.why : ''}</small></span><em class="${tone(r.pnl)}">${r.pnl >= 0 ? '+' : '−'}${money(Math.abs(r.pnl))}<small>${pct(r.roi)}</small></em></div>`).join('')}` : ''}`;
   }
   function rumorHtml(x) {
     const vip = x.src === 'vip', S = vip ? null : G.s.src[x.src], nm = vip ? '황금열쇠 VIP방' : S.n, n = vip ? 0 : S.ok + S.no, d = G.s.g - x.g, m = world.by[x.id];
     const sc = vip ? '돈 내고 듣는 방' : !G.L.record ? '' : n ? `${n}번 중 ${S.ok}번 맞음` : '아직 성적 없음'; const p = G.price(x.id), now = p ? p / x.p - 1 : -1;
-    return `<article class="rm${vip ? ' vip' : ''}"><i class="av">${nm.slice(0, 1)}</i><div><header><b>${nm}</b><small>${sc}</small></header><p>${esc(Talk.rumorText(x))}</p><footer><button type="button" data-s="${x.id}">${esc(x.n)} 보기</button>${x.res ? `<span class="${x.res > 0 ? 'ok' : 'no'}">${x.res > 0 ? '맞았음' : '틀렸음'} ${pct(x.r)}</span>` : `<span>${d ? d + '일 지남' : '방금'}${m.fake ? '' : ` · 그 뒤 <b class="${tone(now)}">${pct(now)}</b>`}</span>`}</footer></div></article>`;
+    return `<article class="rm${vip ? ' vip' : ''}"><i class="av">${nm.slice(0, 1)}</i><div><header><b>${nm}</b><small>${sc}</small></header><p>${esc(Talk.rumorText(x))}</p><footer><button type="button" data-s="${x.id}">${esc(x.n)} 보기</button>${!x.res && live(m) && turn() ? (G.s.pos[x.id] ? `<button type="button" class="q s" data-q="s:${x.id}">${G.s.pos[x.id].d > 0 ? '팔기' : '갚기'}</button>` : x.dir > 0 ? `<button type="button" class="q b" data-q="b:${x.id}">${part === 1 ? '전부' : part * 100 + '%'} 사기</button>` : G.canShort(x.id) ? '' : `<button type="button" class="q s" data-q="d:${x.id}">공매도</button>`) : ''}${x.res ? `<span class="${x.res > 0 ? 'ok' : 'no'}">${x.res > 0 ? '맞았음' : '틀렸음'} ${pct(x.r)}</span>` : `<span>${d ? d + '일 지남' : '방금'}${m.fake ? '' : ` · 그 뒤 <b class="${tone(now)}">${pct(now)}</b>`}</span>`}</footer></div></article>`;
   }
   function feed() {
     $('feed-seg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === feedTab)); const f = $('feed');
@@ -189,25 +198,18 @@
   function nav() { const N = { market: '시장', mine: '내 주식', feed: '소식', life: '생활' }, p = WIDE.matches && pane === 'market' ? 'feed' : pane; $('nav').querySelectorAll('button').forEach((b) => { const k = b.dataset.p; b.innerHTML = `${I[k]}<span>${N[k]}</span>${k === 'feed' && unread ? `<u>${Math.min(99, unread)}</u>` : ''}`; b.className = k === p ? 'on' : ''; }); }
 
   /* ---------- 주문 ---------- */
-  let ord = null;
-  function order(dir) {
-    if (!G.L.pauseTrade && !run && G.s.t > 0) return toast('고수는 멈춘 동안 주문할 수 없어요'); const why = G.blocked(cur) || (dir < 0 ? G.canShort(cur) : ''); if (why) { sfx.alert(); return toast(why); }
-    if (G.s.cash < 10000) return toast('현금이 없어요. 가진 것을 팔거나 월급날을 기다리세요'); ord = { id: cur, dir, part: 0.25, lev: 1 }; orderHtml();
+  // 누르면 바로 사고판다. 시간이 멈춰 있는 동안에는 되돌릴 수 있다
+  function ready() { if (travel && travel.rest) { toast('쉬는 동안에는 사고팔 수 없어요'); return false; } if (turn()) halt(true); else if (!run && G.s.t > 0) { toast('고수는 멈춘 동안 주문할 수 없어요'); return false; } return true; }
+  const keep = () => { snap = turn() ? JSON.stringify(G.s) : null; };
+  function order(dir, id = cur, one) {
+    if (!ready()) return; const why = G.blocked(id) || (dir < 0 ? G.canShort(id) : ''); if (why) { sfx.alert(); return toast(why); }
+    if (G.s.cash < 10000) return toast('현금이 없어요. 가진 것을 팔거나 월급날을 기다리세요');
+    const lv = one || world.by[id].fake || !G.L.levs.includes(lev) ? 1 : lev, amt = G.s.cash * part; keep(); const r = G.open(id, amt, lv, dir); if (r.err) { sfx.alert(); return toast(r.err); }
+    sfx.buy(); if (navigator.vibrate) navigator.vibrate(12); done(`${G.name(id)} ${money(amt)} ${dir > 0 ? '샀어요' : '공매도했어요'}`);
   }
-  function orderHtml() {
-    const o = ord, m = world.by[o.id], amt = G.s.cash * o.part, p = G.price(o.id), old = G.s.pos[o.id], levs = m.fake ? [1] : G.L.levs, fake = { d: o.dir, q: amt * o.lev / p, e: p, m: amt, id: o.id }, l = G.liqPrice(fake);
-    const html = `<h2>${esc(G.name(o.id))} ${o.dir > 0 ? '사기' : '공매도'}</h2><p class="sub">${o.dir > 0 ? '값이 오르면 벌어요.' : '값이 떨어지면 벌어요. 오르면 잃고, 많이 오르면 강제로 끝납니다.'}</p>
-      <div class="amt"><strong>${money(amt)}</strong><small>현금 ${money(G.s.cash)}</small></div>
-      <input type="range" id="o-r" min="1" max="100" value="${Math.round(o.part * 100)}" aria-label="넣을 돈"><div class="q4">${[10, 25, 50, 100].map((x) => `<button type="button" data-part="${x}" class="${Math.round(o.part * 100) === x ? 'on' : ''}">${x === 100 ? '전부' : x + '%'}</button>`).join('')}</div>
-      ${levs.length > 1 ? `<div class="lev"><span>빌려서 키우기</span>${levs.map((x) => `<button type="button" data-lev="${x}" class="${o.lev === x ? 'on' : ''}">${x === 1 ? '안 빌림' : x + '배'}</button>`).join('')}</div>` : ''}
-      <p class="calc" id="o-c">${calc(o, amt, l, p)}</p>
-      <button type="button" class="big ${o.dir > 0 ? 'buy' : 'short'}" data-act="fire">${money(amt * o.lev)}어치 ${o.dir > 0 ? '사기' : '공매도'}</button><button type="button" class="ghost" data-close>취소</button>`;
-    if (open() && $('o-r')) { const t = document.createElement('div'); t.innerHTML = html; const keep = $('o-r'); t.querySelector('#o-r').replaceWith(keep); $('sheet').replaceChildren(...t.childNodes); } else sheet(html);
-  }
-  function calc(o, amt, l, p) { return l > 0 ? `<b>${won(l)}</b>${o.dir > 0 ? '까지 떨어지면' : '까지 오르면'} 강제 청산 (${(Math.abs(l / p - 1) * 100).toFixed(0)}%)` : '빌리지 않으면 강제로 팔리는 일은 없어요.'; }
-  function fire() { const o = ord; if (!o) return; const r = G.open(o.id, G.s.cash * o.part, o.lev, o.dir); closeSheet(); if (r.err) { sfx.alert(); return toast(r.err); } sfx.buy(); if (navigator.vibrate) navigator.vibrate(12); if (!run && G.L.pauseTrade && G.s.g === G.s.gStart) { run = true; buttons(); } stock(true); rows(); hud(true); }
-  function sellSheet() { const P = G.s.pos[cur]; if (!P) return; if (!G.L.pauseTrade && !run) return toast('고수는 멈춘 동안 주문할 수 없어요'); const b = G.blocked(cur); if (b) return toast(b); const e = G.eq(P), g = e - P.in; sheet(`<h2>${esc(G.name(cur))} ${P.d > 0 ? '팔기' : '갚기'}</h2><div class="amt"><strong class="${tone(g)}">${g >= 0 ? '+' : '−'}${money(Math.abs(g))}</strong><small>${pct(g / P.in)} · 돌려받는 돈 ${money(e)}</small></div><button type="button" class="big sell" data-sell="1">전부 ${P.d > 0 ? '팔기' : '갚기'}</button><button type="button" class="big big--3" data-sell="0.5">절반만</button><button type="button" class="ghost" data-close>취소</button>`); }
-  function sell(f) { const r = G.close(cur, f); closeSheet(); if (r.err) return toast(r.err); stock(true); rows(); }
+  function sell(f, id = cur) { if (!ready()) return; const n = G.name(id); keep(); const r = G.close(id, f); if (r.err) return toast(r.err); if (turn()) done(`${n} ${f < 1 ? '절반 ' : ''}정리 ${r.pnl >= 0 ? '+' : '−'}${money(Math.abs(r.pnl))} (${pct(r.roi)})`, r.pnl); else refresh(); }
+  function refresh() { stock(true); const y = $('rows').scrollTop; rows(); $('rows').scrollTop = y; side(); hud(true); draw(); }
+  function done(t, pnl) { refresh(); const e = document.createElement('div'); e.className = 'toast did ' + (pnl > 0 ? 'good' : pnl < 0 ? 'bad' : ''); e.innerHTML = `<span>${esc(t)}</span>${snap ? '<button type="button" data-act="undo">되돌리기</button>' : ''}`; document.querySelectorAll('.did').forEach((x) => x.remove()); add(e, 5000); }
   function guard() { const P = G.s.pos[cur], o = (k, v, t) => `<button type="button" data-g="${k}:${v}" class="${P[k] === v ? 'on' : ''}">${t}</button>`; sheet(`<h2>자동으로 팔기</h2><p class="sub">정한 값에 닿으면 알아서 정리합니다. 밤사이 크게 뛰면 더 나쁜 값에 팔릴 수 있어요.</p><div class="gd"><b>손해가 이만큼 나면</b><div>${o('sl', 0, '끔')}${o('sl', 0.05, '−5%')}${o('sl', 0.1, '−10%')}${o('sl', 0.2, '−20%')}</div><b>이만큼 벌면</b><div>${o('tp', 0, '끔')}${o('tp', 0.1, '+10%')}${o('tp', 0.3, '+30%')}${o('tp', 1, '+100%')}</div></div><button type="button" class="big" data-close>됐어요</button>`); }
 
   /* ---------- 알림 ---------- */
@@ -220,19 +222,39 @@
 
   function on(k, x) {
     if (!G && k !== 'x') return;
-    if (k === 'news') { ticker(); const mineN = x.ids.some((i) => G.s.pos[i]); if ((x.big || mineN) && !(pane === 'feed' && !cur)) unread++; if (x.big && x.k === 'real') { band('속보', x.h, x.tone); sfx.cutin(x.tone < 0); } else if (mineN || x.k === 'room') push(x.k === 'room' ? '소문' : '내 종목 소식', x.h, x.ids[0], x.tone < 0 ? 'bad' : 'good'); if (x.k === 'real' && (x.big || mineN)) stopSkip(); nav(); if (pane === 'feed' || WIDE.matches) side(); if (cur && stTab === 'news') stFeed(); }
-    else if (k === 'rumor') { unread++; sfx.ping(); push(x.src === 'vip' ? '황금열쇠 VIP방' : G.s.src[x.src].n, Talk.rumorText(x), x.id, 'rumor'); stopSkip(); nav(); if ((pane === 'feed' || WIDE.matches) && feedTab === 'rumor') side(); }
-    else if (k === 'closed') { const w = x.pnl >= 0; if (x.why === '강제 청산') { sfx.crash(); stopSkip(); if (navigator.vibrate) navigator.vibrate([60, 40, 120]); sheet(`${face('bear')}<h2>강제 청산</h2><p class="sub">${esc(x.n)}${x.d < 0 ? ' 공매도가' : ' 값이'} 버틸 수 있는 선을 넘었어요. 증권사가 알아서 정리했습니다.</p><div class="amt"><strong class="dn">−${money(Math.abs(x.pnl))}</strong><small>${pct(x.roi)}</small></div><button type="button" class="big" data-close>받아들이기</button>`); } else if (x.why === '상장폐지') { sfx.over(); stopSkip(); sheet(`${face('bear')}<h2>상장폐지</h2><p class="sub">${esc(x.n)}, 이제 사고팔 수 없습니다.</p><div class="amt"><strong class="${tone(x.pnl)}">${w ? '+' : '−'}${money(Math.abs(x.pnl))}</strong><small>${pct(x.roi)}</small></div><button type="button" class="big" data-close>알겠어요</button>`); } else if (x.why !== '뇌동매매') { w ? sfx.sell() : sfx.lose(); push(x.why || (x.d > 0 ? '팔았어요' : '갚았어요'), `${x.n} ${w ? '+' : '−'}${money(Math.abs(x.pnl))} (${pct(x.roi)})`, null, w ? 'good' : 'bad'); if (x.roi > 1 && x.pnl > 3e6) { stopSkip(); setTimeout(() => { if (!open()) sheet(`${face('bull')}<h2>${x.roi >= 4 ? Math.round(x.roi + 1) + '배로 불렸어요' : '두 배 넘게 벌었어요'}</h2><p class="sub">${esc(x.n)}</p><div class="amt"><strong class="up">+${money(x.pnl)}</strong><small>${pct(x.roi)}</small></div><button type="button" class="big" data-close>계속하기</button>`); }, 350); } } if (cur === x.id) stock(true); room(); }
-    else if (k === 'salary') { sfx.coin(); push('월급날', `저축 +${money(x)}`, null, 'good'); }
-    else if (k === 'breaker') { sfx.cutin(true); stopSkip(); $('app').classList.add('halted'); band('거래 중단', `코스피 ${pct(x)}, 서킷브레이커 발동`, -1); actKey = ''; }
+    if (k === 'news') { const mineN = x.ids.some((i) => G.s.pos[i]); if (digest) digest.news.push({ h: x.h, tone: x.tone, big: x.big, mine: mineN }); else ticker(); if ((x.big || mineN) && !(pane === 'feed' && !cur)) unread++; if (x.big && x.k === 'real') { if (!turn()) band('속보', x.h, x.tone); if (!travel || travel.n < 2) sfx.cutin(x.tone < 0); } else if (!turn() && (mineN || x.k === 'room')) push(x.k === 'room' ? '소문' : '내 종목 소식', x.h, x.ids[0], x.tone < 0 ? 'bad' : 'good'); if (x.k === 'real' && (x.big || mineN)) stopSkip(); nav(); if (pane === 'feed' || WIDE.matches) side(); if (cur && stTab === 'news') stFeed(); }
+    else if (k === 'rumor') { unread++; if (digest) digest.rumors.push(Talk.rumorText(x)); else { sfx.ping(); push(x.src === 'vip' ? '황금열쇠 VIP방' : G.s.src[x.src].n, Talk.rumorText(x), x.id, 'rumor'); stopSkip(); } nav(); if ((pane === 'feed' || WIDE.matches) && feedTab === 'rumor') side(); }
+    else if (k === 'closed') { const w = x.pnl >= 0; if (x.why === '강제 청산') { sfx.crash(); stopSkip(); if (navigator.vibrate) navigator.vibrate([60, 40, 120]); sheet(`${face('bear')}<h2>강제 청산</h2><p class="sub">${esc(x.n)}${x.d < 0 ? ' 공매도가' : ' 값이'} 버틸 수 있는 선을 넘었어요. 증권사가 알아서 정리했습니다.</p><div class="amt"><strong class="dn">−${money(Math.abs(x.pnl))}</strong><small>${pct(x.roi)}</small></div><button type="button" class="big" data-close>받아들이기</button>`); } else if (x.why === '상장폐지') { sfx.over(); stopSkip(); sheet(`${face('bear')}<h2>상장폐지</h2><p class="sub">${esc(x.n)}, 이제 사고팔 수 없습니다.</p><div class="amt"><strong class="${tone(x.pnl)}">${w ? '+' : '−'}${money(Math.abs(x.pnl))}</strong><small>${pct(x.roi)}</small></div><button type="button" class="big" data-close>알겠어요</button>`); } else if (x.why !== '뇌동매매') { w ? sfx.sell() : sfx.lose(); if (!turn() || x.why) push(x.why || (x.d > 0 ? '팔았어요' : '갚았어요'), `${x.n} ${w ? '+' : '−'}${money(Math.abs(x.pnl))} (${pct(x.roi)})`, null, w ? 'good' : 'bad'); if (x.roi > 1 && x.pnl > 3e6) { stopSkip(); setTimeout(() => { if (!open()) sheet(`${face('bull')}<h2>${x.roi >= 4 ? Math.round(x.roi + 1) + '배로 불렸어요' : '두 배 넘게 벌었어요'}</h2><p class="sub">${esc(x.n)}</p><div class="amt"><strong class="up">+${money(x.pnl)}</strong><small>${pct(x.roi)}</small></div><button type="button" class="big" data-close>계속하기</button>`); }, 350); } } if (cur === x.id) stock(true); room(); }
+    else if (k === 'salary') { if (digest) digest.pay = (digest.pay || 0) + x; else { sfx.coin(); push('월급날', `저축 +${money(x)}`, null, 'good'); } }
+    else if (k === 'breaker') { sfx.cutin(true); if (turn()) { G.halt = 0; halt(true); band('거래 중단', `코스피 ${pct(x)}, 서킷브레이커 발동`, -1); return; } stopSkip(); $('app').classList.add('halted'); band('거래 중단', `코스피 ${pct(x)}, 서킷브레이커 발동`, -1); actKey = ''; }
     else if (k === 'resume') { $('app').classList.remove('halted'); actKey = ''; toast('거래가 다시 열렸어요'); }
     else if (k === 'panic') { sfx.over(); stopSkip(); sheet(`${face('bear')}<h2>멘탈이 나갔습니다</h2><p class="sub">${x.n ? `정신을 차려 보니 <b>${esc(x.n)}</b>을(를) 전부 정리한 뒤였어요.` : '며칠 동안 아무것도 손에 잡히지 않았어요.'} 손해가 크게 나는 날이 이어지면 멘탈이 깎입니다. 생활에서 쉬어 가세요.</p><button type="button" class="big" data-close>심호흡하기</button>`); }
-    else if (k === 'open') { dayN++; if (cat !== '전체' || dayN % 2 === 0) { const y = $('rows').scrollTop; rows(); $('rows').scrollTop = y; } if (cur) { $('st-name').textContent = G.name(cur); if (stTab === 'talk') stFeed(); } if (!(pane === 'feed' && $('feed').scrollTop > 40) && pane !== 'life') side(); room(); if (resting > 0 && --resting === 0) { speed = restSpeed; run = false; buttons(); toast('푹 쉬었습니다'); } if (skip > 0 && --skip === 0) buttons(); if (G.s.mode === 'career' && dayN % 5 === 0) save(); }
+    else if (k === 'open') { dayN++; if (!travel && (cat !== '전체' || dayN % 2 === 0)) { const y = $('rows').scrollTop; rows(); $('rows').scrollTop = y; } if (cur) { $('st-name').textContent = G.name(cur); if (stTab === 'talk' && !travel) stFeed(); } if (!travel && !(pane === 'feed' && $('feed').scrollTop > 40) && pane !== 'life') side(); room(); if (resting > 0 && --resting === 0) { speed = restSpeed; run = false; buttons(); toast('푹 쉬었습니다'); } if (skip > 0 && --skip === 0) buttons(); if (G.s.mode === 'career' && dayN % 5 === 0) save(); }
     else if (k === 'year') yearEnd(x);
     else if (k === 'over') over(x);
   }
   let dayN = 0, resting = 0, restSpeed = 1;
-  function stopSkip() { if (skip) { skip = 0; buttons(); } }
+  function stopSkip() { if (skip) { skip = 0; buttons(); } halt(false); }
+
+  /* ---------- 날짜 넘기기 (초보, 보통) ---------- */
+  const REST_AT = 0.6; // 그날 소식이 거의 나오고 장이 끝나기 전에 멈춰 선다
+  function pass(n, per, rest) {
+    if (!G || G.over || G.waiting || travel || open()) return; snap = null; document.querySelectorAll('.did').forEach((x) => x.remove()); $('band').hidden = true;
+    const near = {}; for (const i in G.s.pos) if (G.risk(G.s.pos[i]) < 0.06) near[i] = 1; travel = { g: Math.min(G.s.g + n, G.end + 1), n, per, rest, near }; digest = { news: [], rumors: [], pay: 0 }; run = true; buttons();
+  }
+  // force: 꼭 멈춰야 할 때. 아니면 여러 날을 넘기는 중에만 멈춘다
+  function halt(force) { if (!travel || travel.arriving || (!force && (travel.n < 2 || travel.rest))) return; arrive(); }
+  function arrive() {
+    const r = travel && travel.rest; if (travel) travel.arriving = true; run = false; travel = null; buttons(); if (!G) return; hud(true); if (digest) { digestLine(); digest = null; } const y = $('rows').scrollTop; rows(); $('rows').scrollTop = y; if (cur) { stock(true); draw(); } if (pane !== 'life' || !G.over) side(); nav(); if (r) toast('푹 쉬었습니다'); save();
+  }
+  function travelTick(dt) {
+    let ms = dt * BAL.dayMs / travel.per; const step = BAL.dayMs * 0.05;
+    while (ms > 0 && run && travel && !G.over && !G.waiting) {
+      G.tick(Math.min(ms, step)); ms -= step; if (!G || !travel) return;
+      if (!travel.rest) for (const i in G.s.pos) if (!travel.near[i] && G.risk(G.s.pos[i]) < 0.06) { travel.near[i] = 1; sfx.heart(); arrive(); return toast(`${G.name(i)}, 강제 청산이 코앞이에요`); }
+      if (G.s.g > travel.g || (G.s.g === travel.g && G.s.t >= REST_AT)) return arrive();
+    }
+  }
   function save() { if (!G || G.over || G.s.mode !== 'career' || G.waiting) return; store.set('save', JSON.stringify({ ...JSON.parse(G.save()), date: G.date, netv: G.net() })); }
 
   /* ---------- 결산 ---------- */
@@ -240,7 +262,7 @@
     const r = G.s.years[y], gain = r.to - r.from - r.put, ro = r.from > 0 ? gain / (r.from + r.put / 2) : 0; run = false; sheetPause = false; buttons(); (ro > r.kospi ? sfx.levelUp : sfx.ach)(); const nm = ([i, v]) => `<li><span>${esc(G.name(i))}</span><b class="${tone(v)}">${pct(v, 0)}</b></li>`;
     sheet(`<h2>${y}년 결산</h2><div class="vs"><div><small>나</small><b class="${tone(ro)}">${pct(ro)}</b></div><div><small>코스피</small><b class="${tone(r.kospi)}">${pct(r.kospi)}</b></div></div><p class="sub center">${ro > r.kospi ? '시장을 이겼어요.' : ro > 0 ? '벌긴 했지만 시장보다는 못했어요.' : '아쉬운 한 해였어요.'} 지금 ${money(r.to)}</p><h3>올해 가장 많이 오른 것</h3><ul class="rank">${r.best.up.map(nm).join('')}</ul><h3>가장 많이 떨어진 것</h3><ul class="rank">${r.best.down.map(nm).join('')}</ul><button type="button" class="big" data-act="next">${y + 1}년으로</button><button type="button" class="ghost" data-act="quit2">저장하고 나가기</button>`, true);
   }
-  async function nextYear(stay) { const y = +G.date.slice(0, 4) + 1; wait(`${y}년으로 가는 중`); try { await world.year(y); } catch { return sheet('<h2>다음 해 시세를 못 가져왔어요</h2><p class="sub">인터넷 연결을 확인해 주세요.</p><button type="button" class="big" data-act="next">다시 하기</button>', true); } if (world.cal[y + 1]) world.year(y + 1).catch(() => {}); G.go(); save(); closeSheet(); if (stay) { hud(true); rows(); run = true; buttons(); } }
+  async function nextYear(stay) { const y = +G.date.slice(0, 4) + 1; wait(`${y}년으로 가는 중`); try { await world.year(y); } catch { return sheet('<h2>다음 해 시세를 못 가져왔어요</h2><p class="sub">인터넷 연결을 확인해 주세요.</p><button type="button" class="big" data-act="next">다시 하기</button>', true); } if (world.cal[y + 1]) world.year(y + 1).catch(() => {}); G.go(); save(); closeSheet(); if (stay) { hud(true); rows(); if (turn()) pass(0, 1100); else { run = true; buttons(); } } }
   function result() { const s = G.s, K = world.idx.kospi, k0 = K[Math.max(0, s.gStart - 1)] || K[s.gStart], ref = s.hist.map((_, i) => BAL.start * ((K[s.gStart + i - 1] || k0).c / k0.c)); return { n: G.net(), grade: G.grade(), ref, sam: G.ifHeld('005930'), btc: G.ifHeld('btc'), etf: G.ifHeld('069500') }; }
   const GRADE = { S: '전설의 개미', A: '여의도가 부르는 사람', B: '솜씨 좋은 개미', C: '잘 버틴 개미', D: '수업료를 낸 개미', E: '눈물의 개미', F: '빈손' };
   function over(why) {
@@ -262,7 +284,7 @@
     F(600, 32); x.fillStyle = '#c9cfdf'; x.fillText('가장 잘한 거래', 72, 1206); x.fillText('강제 청산', 72, 1260); x.fillStyle = '#fff'; x.textAlign = 'right'; F(700, 34); x.fillText(s.st.best && s.st.best.pnl > 0 ? `${s.st.best.n} +${money(s.st.best.pnl)}` : '없음', W - 72, 1206); x.fillText(`${s.st.liq}번`, W - 72, 1260); x.textAlign = 'left'; F(600, 28); x.fillStyle = '#8b93a9'; x.fillText('invest.jsbean.art', 72, 1314);
     c.toBlob(async (b) => { const file = new File([b], 'invest-result.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png');
   }
-  function home() { run = false; G = null; room.h = undefined; $('app').hidden = true; $('title').hidden = false; document.body.classList.remove('playing', 'in-stock'); $('edge').className = 'edge'; $('push').replaceChildren(); $('band').hidden = true; tense = false; closeSheet(); A.stopBGM(); title(); }
+  function home() { run = false; travel = null; digest = null; snap = null; G = null; document.body.classList.remove('turn'); room.h = undefined; $('app').hidden = true; $('title').hidden = false; document.body.classList.remove('playing', 'in-stock'); $('edge').className = 'edge'; $('push').replaceChildren(); $('band').hidden = true; tense = false; closeSheet(); A.stopBGM(); title(); }
 
   /* ---------- 시간 ---------- */
   // 가진 것이 청산되기 직전이거나 시장이 무너지는 날에는 시간이 느리게 간다
@@ -274,20 +296,24 @@
   let last = 0, tH = 0, tR = 0, tF = 0, tC = 0;
   function loop(t) {
     requestAnimationFrame(loop); let dt = Math.min(100, t - last); last = t; if (!G || $('app').hidden) return;
-    if (run && !G.over && !G.waiting) { const sl = slow(); let ms = dt * (resting || skip ? 16 : sl < 1 ? sl : speed); while (ms > 0 && run && G && !G.over && !G.waiting) { G.tick(Math.min(ms, 120)); ms -= 120; } if (!G) return; }
+    if (run && travel) { travelTick(dt); if (!G) return; }
+    else if (run && !turn() && !G.over && !G.waiting) { const sl = slow(); let ms = dt * (resting || skip ? 16 : sl < 1 ? sl : speed); while (ms > 0 && run && G && !G.over && !G.waiting) { G.tick(Math.min(ms, 120)); ms -= 120; } if (!G) return; }
     if (t - tH > 90) { tH = t; hud(); } if (t - tR > 260) { tR = t; rowTick(); if (cur) stock(); if (pane === 'mine' && (!cur || WIDE.matches)) { const y = $('p-mine').scrollTop; mine(); $('p-mine').scrollTop = y; } }
-    if (t - tC > (run ? 45 : 250)) { tC = t; draw(); } if (run && !skip && t - tF > 1300) { tF = t; if (cur && stTab === 'talk' && $('st-feed').scrollTop < 30 && $('st-body').scrollTop < 30) stFeed(); }
+    if (t - tC > (run ? 45 : 250)) { tC = t; draw(); } if (run && !travel && !skip && t - tF > 1300) { tF = t; if (cur && stTab === 'talk' && $('st-feed').scrollTop < 30 && $('st-body').scrollTop < 30) stFeed(); }
   }
 
   /* ---------- 누르기 ---------- */
   const ACT = {
-    open() { closeSheet(); run = true; buttons(); sfx.bell(); }, buy: () => order(1), short: () => order(-1), sell: sellSheet, guard, fire, next: () => nextYear(true), again: home, card,
-    paper() { if (!G.s.papers) return toast('올해 신문은 다 봤어요. 해가 바뀌면 다시 생깁니다'); const p = G.readPaper(); if (!p) return; sfx.skill(); sheet(`<div class="paper"><h2>내일 신문</h2><p>${day(p.d)}에 몰래 본 앞날</p>${p.ev.length ? p.ev.map((e) => `<div class="pe"><b>${day(e.d)}</b><span>${esc(e.h)}</span></div>`).join('') : '<div class="pe"><span>보름 안에는 큰 소식이 없습니다.</span></div>'}<h3>열흘 뒤 값</h3><ul>${[...p.mine.map((m) => [...m, 1]), ...[...p.up, ...p.down].filter((m) => !p.mine.some((q) => q[0] === m[0]))].map(([i, v, my]) => `<li><span>${my ? '내 ' : ''}${esc(G.name(i))}</span><b class="${v > 0 ? 'u' : 'd'}">${pct(v, 0)}</b></li>`).join('')}</ul></div><button type="button" class="big" data-close>접어 두기</button>`); life(); },
-    rest() { if (!G.rest()) return; resting = 5; restSpeed = speed; run = true; skip = 0; buttons(); life(); toast('일주일 쉬러 갑니다'); },
+    open() { closeSheet(); sfx.bell(); if (turn()) pass(0, 1400); else { run = true; buttons(); } }, buy: () => order(1), short: () => order(-1), guard,
+    go1: () => pass(1, 1100), go5: () => pass(5, 420), go21: () => pass(21, 230), halt() { if (travel && !travel.rest) arrive(); },
+    lev() { const L = G.L.levs; lev = L[(L.indexOf(lev) + 1) % L.length]; stock(true); }, all() { if (!ready()) return; keep(); let sum = 0, n = 0; for (const id of Object.keys(G.s.pos)) { const r = G.close(id, 1); if (r.ok) { sum += r.pnl; n++; } } if (n) done(`${n}종목 정리 ${sum >= 0 ? '+' : '−'}${money(Math.abs(sum))}`, sum); },
+    undo() { if (!snap || travel) return; G.s = JSON.parse(snap); snap = null; document.querySelectorAll('.did').forEach((x) => x.remove()); closeSheet(); sfx.tap(); refresh(); room(); toast('되돌렸어요'); }, next: () => nextYear(true), again: home, card,
+    paper() { if (!G.s.papers) return toast('올해 신문은 다 봤어요. 해가 바뀌면 다시 생깁니다'); const p = G.readPaper(); if (!p) return; snap = null; document.querySelectorAll('.did').forEach((x) => x.remove()); sfx.skill(); sheet(`<div class="paper"><h2>내일 신문</h2><p>${day(p.d)}에 몰래 본 앞날</p>${p.ev.length ? p.ev.map((e) => `<div class="pe"><b>${day(e.d)}</b><span>${esc(e.h)}</span></div>`).join('') : '<div class="pe"><span>보름 안에는 큰 소식이 없습니다.</span></div>'}<h3>열흘 뒤 값</h3><ul>${[...p.mine.map((m) => [...m, 1]), ...[...p.up, ...p.down].filter((m) => !p.mine.some((q) => q[0] === m[0]))].map(([i, v, my]) => `<li><span>${my ? '내 ' : ''}${esc(G.name(i))}</span><b class="${v > 0 ? 'u' : 'd'}">${pct(v, 0)}</b></li>`).join('')}</ul></div><button type="button" class="big" data-close>접어 두기</button>`); life(); },
+    rest() { if (turn()) { if (travel || !G.rest()) return; life(); pass(5, 420, true); return; } if (!G.rest()) return; resting = 5; restSpeed = speed; run = true; skip = 0; buttons(); life(); toast('일주일 쉬러 갑니다'); },
     borrow() { const m = G.loanRoom(); sheet(`<h2>얼마를 빌릴까요?</h2><p class="sub">1년 이자 ${Math.round(BAL.loanRate * 100)}%. 갚을 때까지 날마다 조금씩 늘어납니다.</p><div class="q3">${[0.25, 0.5, 1].map((f) => `<button type="button" data-loan="${m * f}">${money(m * f)}</button>`).join('')}</div><button type="button" class="ghost" data-close>취소</button>`); },
-    repay() { const x = G.repay(Infinity); sfx.coin(); toast(`${money(x)} 갚았어요`); life(); hud(true); },
+    repay() { snap = null; const x = G.repay(Infinity); sfx.coin(); toast(`${money(x)} 갚았어요`); life(); hud(true); },
     vip() { sheet('<h2>황금열쇠 VIP방</h2><p class="sub">"저희 회원님들은 이미 부자입니다. 가입비 100만 원은 이틀이면 버십니다. 오늘까지만 받습니다."</p><button type="button" class="big big--3" data-act="vip2">100만 원 내고 가입</button><button type="button" class="big" data-close>안 할래요</button>'); },
-    vip2() { closeSheet(); if (G.joinVip()) { sfx.coin(); toast('가입했어요. 곧 연락이 옵니다'); } else toast('현금이 모자라요'); life(); hud(true); }, unvip() { G.leaveVip(); toast('나왔어요. 가입비는 돌려주지 않는답니다'); life(); },
+    vip2() { snap = null; closeSheet(); if (G.joinVip()) { sfx.coin(); toast('가입했어요. 곧 연락이 옵니다'); } else toast('현금이 모자라요'); life(); hud(true); }, unvip() { G.leaveVip(); toast('나왔어요. 가입비는 돌려주지 않는답니다'); life(); },
     sfx() { A.toggleSFX(); life(); }, bgm() { A.toggleBGM(); life(); }, quit() { if (G.s.mode === 'career') { save(); home(); } else sheet('<h2>그만할까요?</h2><p class="sub">한 해만 하기는 저장되지 않아요.</p><button type="button" class="big" data-act="again">그만하기</button><button type="button" class="ghost" data-close>계속하기</button>'); },
     async quit2() { await nextYear(false); home(); }
   };
@@ -297,19 +323,19 @@
     else if (d.s && G) { if (open()) closeSheet(); sfx.tap(); openStock(d.s); if (b.classList.contains('pushc')) b.remove(); } else if (b.id === 'b-find') { const f = $('findbox'); f.hidden = !f.hidden; if (f.hidden) { find = $('find').value = ''; } cats(); rows(); if (!f.hidden) $('find').focus(); }
     else if (d.c) { cat = d.c; find = $('find').value = ''; $('findbox').hidden = true; cats(); rows(); $('rows').scrollTop = 0; b.scrollIntoView?.({ inline: 'center', block: 'nearest' }); $('cats').querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }
     else if (d.p) { sfx.tap(); go(d.p); } else if (d.f) { feedTab = d.f; feed(); $('feed').scrollTop = 0; } else if (d.t) { stTab = d.t; $('st-seg').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); stFeed(); $('st-feed').scrollTop = 0; } else if (d.n) { bars = +d.n; $('range').querySelectorAll('button').forEach((q) => q.classList.toggle('on', q === b)); draw(); }
-    else if (d.part && ord) { ord.part = d.part / 100; $('o-r').value = d.part; orderHtml(); } else if (d.lev && ord) { ord.lev = +d.lev; orderHtml(); } else if (d.sell) sell(+d.sell); else if (d.loan) { const x = G.borrow(+d.loan); closeSheet(); sfx.coin(); toast(`${money(x)} 빌렸어요`); life(); hud(true); }
+    else if (d.part) { part = +d.part; store.set('part', part); sfx.tap(); stock(true); if (pane === 'feed') feed(); } else if (d.sell) sell(+d.sell); else if (d.q) { const [k, id] = d.q.split(':'); if (k === 's') sell(1, id); else order(k === 'b' ? 1 : -1, id, true); } else if (d.loan) { snap = null; const x = G.borrow(+d.loan); closeSheet(); sfx.coin(); toast(`${money(x)} 빌렸어요`); life(); hud(true); }
     else if (d.g) { const [k, v] = d.g.split(':'), P = G.s.pos[cur]; if (P) { G.guard(cur, k === 'sl' ? +v : P.sl, k === 'tp' ? +v : P.tp); guard(); stock(true); } }
   });
-  document.addEventListener('input', (e) => { if (e.target.id === 'find') { find = e.target.value; rows(); $('rows').scrollTop = 0; } if (e.target.id === 'o-r' && ord) { ord.part = e.target.value / 100; orderHtml(); } });
-  const toggle = () => { if (!G || G.over || G.waiting || open() || resting) return; run = !run; if (!run) skip = 0; buttons(); save(); };
+  document.addEventListener('input', (e) => { if (e.target.id === 'find') { find = e.target.value; rows(); $('rows').scrollTop = 0; } });
+  const toggle = () => { if (!G || G.over || G.waiting || open() || resting) return; if (turn()) return travel ? ACT.halt() : pass(1, 1100); run = !run; if (!run) skip = 0; buttons(); save(); };
   $('b-play').onclick = toggle; $('b-speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 5 : 1; skip = 0; buttons(); }; $('b-skip').onclick = () => { if (open() || resting) return; if (skip) skip = 0; else { skip = 15; run = true; } buttons(); };
-  $('st-back').innerHTML = I.back; $('st-back').onclick = backStock; $('ticker').onclick = () => { feedTab = 'news'; go('feed'); };
+  $('st-back').innerHTML = I.back; $('st-back').onclick = backStock; $('ticker').onclick = () => { feedTab = $('ticker').dataset.to || 'news'; go('feed'); };
   $('t-go').onclick = () => { if (store.get('save')) sheet('<h2>새로 시작할까요?</h2><p class="sub">하던 판은 지워집니다.</p><button type="button" class="big" id="t-new">새로 시작</button><button type="button" class="ghost" data-close>취소</button>'); else start('career', 2016); }; $('sheet').addEventListener('click', (e) => { if (e.target.id === 't-new') { store.del('save'); start('career', 2016); } }); $('t-cont').onclick = () => { const s = store.get('save'); level = s.level; start('career', 0, s); }; $('t-year').onclick = yearSheet;
   addEventListener('keydown', (e) => { if (!G || /input/i.test(e.target.tagName)) return; if (e.code === 'Space' && !open()) { e.preventDefault(); toggle(); } else if (e.key === 'Escape') { if (open() && !sheetLock) closeSheet(); else if (!open()) backStock(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G) { save(); if (run) { run = false; skip = 0; buttons(); } A.stopBGM(); } else if (G && A.isBGMOn()) A.startBGM(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G) { if (travel) arrive(); save(); if (run) { run = false; skip = 0; buttons(); } A.stopBGM(); } else if (G && A.isBGMOn()) A.startBGM(); });
   WIDE.addEventListener('change', () => { if (!G) return; go(pane); if (WIDE.matches && !cur) openStock('005930'); }); addEventListener('resize', () => { if (G) draw(); });
   addEventListener('pagehide', save);
-  window.__inv = { get g() { return G; }, get world() { return world; }, set run(v) { run = v; buttons(); }, get run() { return run; }, start, openStock };
+  window.__inv = { get g() { return G; }, get world() { return world; }, set run(v) { if (!turn()) { run = v; buttons(); } }, pass, get travel() { return travel; }, get run() { return run; }, start, openStock };
   boot().then(() => { title(); requestAnimationFrame(loop); }).catch(() => { title(); $('lv-note').textContent = '시세 목록을 못 가져왔어요. 새로고침해 주세요.'; });
   title();
 })();
